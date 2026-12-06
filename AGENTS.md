@@ -3,15 +3,14 @@
 ## Migration scope
 
 - Destination: `pdfpass/pdfpass2`, trunk `main`. Source: `pdfpass/PDFPass`, trunk `master`, read-only.
-- Bootstrap starts with issue #15, which pins the exact source snapshot. Preserve this destination AGENTS.md during import, including owner changes. Never overwrite it with the source file. Do not start a later issue before its prerequisites are accepted.
-- The architecture, paths and checks below describe the source baseline to be imported; verify them against the actual checkout. Before import, their absence is expected.
+- Issue #15 imported the pinned source baseline. Keep the destination AGENTS.md and its owner changes authoritative. Verify the architecture, paths, and checks below against the actual checkout.
 - Preserve the existing WinForms host during coexistence. Introduce Avalonia incrementally through accepted issues. Reuse Core and Presentation; do not duplicate PDF processing or workflow logic. Keep new toolkit and OS-specific integration at host boundaries.
 - Check the pinned source implementation before proposing new work. Verify the actual checkout and test evidence rather than assuming preparation is complete.
-- The accepted Windows spike (#19) enables independent Linux (#20), macOS (#21) and minimal host (#22) work. Execute one issue at a time; successful native evidence on all three platforms is required before cross-platform release.
+- Once the owner accepts the Windows spike (#19), the Linux (#20), macOS (#21), and minimal host (#22) issues can proceed independently, one issue per invocation. Successful native evidence on all three platforms is required before cross-platform release.
 
 ## GitHub issue execution
 
-When instructed to implement the next issue:
+Use the reusable prompt `Implement the next eligible GitHub issue according to AGENTS.md.` Follow these steps for each invocation.
 
 1. Inspect open issues and prerequisite evidence. Choose the lowest-numbered eligible issue unless the owner specifies another eligible issue. A prerequisite is accepted only when the owner has explicitly accepted its integrated revision in the issue (or closed it as completed with that evidence). An agent report alone is not acceptance. An issue recorded as blocked is ineligible until the blocker is resolved or the owner approves a revised dependency; do not treat it as completed. Independent eligible work may proceed on the next invocation. If none is eligible, report why and stop.
 2. Read its specification, acceptance criteria and relevant comments.
@@ -118,8 +117,8 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 
 ## Package and release
 
-- PDFPass 2 production release publishing, website dispatch, and automated agent dispatch remain inactive until explicitly authorized. Import legacy workflows as inactive references outside `.github/workflows` (or demonstrate they cannot execute); enable verification-only CI through issue #18 and authorized integration. Target `main` for destination CI; `master` is the read-only source trunk. Verify CI at the integrated revision before owner acceptance of #18; record any explicitly approved missing-evidence waiver.
+- PDFPass 2 production release publishing, website dispatch, and automated agent dispatch remain inactive until explicitly authorized. Legacy automation is archived as inactive references under `docs/legacy-github/`. Enable verification-only CI for `main` through issue #18 and authorized integration. Verify CI at the integrated revision before owner acceptance of #18 and record any explicitly approved missing-evidence waiver.
 - Treat the following as legacy compatibility requirements, not authorization to publish or modify production releases.
-- For legacy packaging compatibility, reference the restore, publish, and packaging steps in `.github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all `packages.lock.json` files, including the Avalonia spike, host and test projects. After dependency changes, verify applicable locked restore and publish targets. 
+- For legacy packaging compatibility, reference the restore, publish, and packaging steps in `docs/legacy-github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all `packages.lock.json` files, including the Avalonia spike, host and test projects. After dependency changes, verify applicable locked restore and publish targets.
 - Preserve legacy published releases and tags. When release migration is authorized, preserve draft staging, tag, asset and checksum verification, version monotonicity and the manual release gate. Review the original release workflow as read-only reference.
 - Preserve the checksum format and the three legacy Windows release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Do not send `app-release-published` to `pdfpass-web` from PDFPass 2 until cutover and integration are explicitly approved.
