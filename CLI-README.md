@@ -1,4 +1,4 @@
-# PDFPass2 command-line guide
+# PDFPass 2 command-line guide
 
 `pdfpassc.exe` locks, unlocks, recovers, and watermarks PDFs from scripts and terminals. It processes one input file per invocation and runs without prompts or a graphical window.
 
@@ -27,7 +27,7 @@ pdfpassc.exe watermark -i <input> -o <output> --text <text> [--opacity <percent>
 
 - `-i` and `-o` are required for each operation. Use `--input` and `--output` for their long forms.
 - Relative paths resolve from the current working directory. Quote paths containing spaces and create the output directory before running the command.
-- Use different input and output files. An existing destination is protected by default. Add `--force` to replace it. PDFPass2 stages the result in the destination directory and carries forward the existing destination's Windows access rules and EFS protection when replacing it.
+- Use different input and output files. An existing destination is protected by default. Add `--force` to replace it. PDFPass 2 stages the result in the destination directory and carries forward the existing destination's Windows access rules and EFS protection when replacing it.
 - `--opacity` accepts a whole number from 0 (invisible) to 100 (fully opaque) and defaults to 20. Use it with `watermark --text` or `lock --watermark`.
 
 ### Lock

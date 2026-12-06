@@ -1,4 +1,4 @@
-﻿# PDFPass2 desktop host integration
+﻿# PDFPass 2 desktop host integration
 
 Compose one `MainPresenter` per main window with its own view, dialogs, model, and settings state. Load ordinary preferences into a `SettingsState` through `ISettingsStore` and load the owner password independently through `ISecretStore`. Share that state instance with the presenter and preferences UI. Apply the startup paths, passwords, and immediate-run flag before awaiting `InitializeAsync`. WinForms composes these dependencies in `Program` and starts the presenter from the form's Load event.
 

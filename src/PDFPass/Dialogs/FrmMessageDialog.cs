@@ -11,7 +11,7 @@ namespace PDFPass.Dialogs;
 internal sealed partial class FrmMessageDialog : Form
 {
     private const int NoCloseClassStyle = 0x0200; // CS_NOCLOSE
-    private const string ApplicationTitle = "PDFPass2";
+    private const string ApplicationTitle = "PDFPass 2";
     private static readonly Font PrimaryActionFont = new("Segoe UI", 12f, FontStyle.Bold);
     private static readonly Font SecondaryActionFont = new("Segoe UI", 12f);
     private static readonly Font MessageFont = new("Segoe UI", 11f, FontStyle.Bold);

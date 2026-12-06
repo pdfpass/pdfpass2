@@ -624,7 +624,7 @@ namespace PDFPass.Main
 	        Margin = new System.Windows.Forms.Padding(2);
 	        MaximizeBox = false;
 	        MinimizeBox = false;
-	        Text = "PDFPass2 -  Nástroj  s otvoreným kódom pre správu PDF hesiel";
+	        Text = "PDFPass 2 -  Nástroj  s otvoreným kódom pre správu PDF hesiel";
 	        Load += frmMain_Load;
 	        DragDrop += FrmMain_DragDrop;
 	        DragEnter += FrmMain_DragEnter;

@@ -759,7 +759,7 @@ public sealed class CliTests : IDisposable
 
         for (var current = new DirectoryInfo(AppContext.BaseDirectory); current is not null; current = current.Parent)
         {
-            if (File.Exists(Path.Combine(current.FullName, "PDFPass.sln")))
+            if (File.Exists(Path.Combine(current.FullName, "PDFPass2.sln")))
             {
                 var configuration = typeof(CliTests).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>();
                 return Path.Combine(current.FullName, "src", "PDFPass.Cli", "bin", configuration!.Configuration,
@@ -767,7 +767,7 @@ public sealed class CliTests : IDisposable
             }
         }
 
-        throw new InvalidOperationException("Could not find PDFPass.sln. Set PDFPASSC_EXE to the CLI executable.");
+        throw new InvalidOperationException("Could not find PDFPass2.sln. Set PDFPASSC_EXE to the CLI executable.");
     }
 
     private sealed record CliResult(int ExitCode, string Stdout, string Stderr);

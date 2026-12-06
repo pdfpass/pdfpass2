@@ -122,7 +122,7 @@ internal sealed class LinuxSecretServiceStore(string lockPath, string schemaId) 
         var properties = writer.WriteDictionaryStart();
         writer.WriteDictionaryEntryStart();
         writer.WriteString(ItemInterface + ".Label");
-        writer.WriteVariantString("PDFPass2 owner password");
+        writer.WriteVariantString("PDFPass 2 owner password");
         writer.WriteDictionaryEntryStart();
         writer.WriteString(ItemInterface + ".Attributes");
         writer.WriteSignature("a{ss}");

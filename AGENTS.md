@@ -1,4 +1,4 @@
-# Working on PDFPass2
+# Working on PDFPass 2
 
 ## Migration scope
 
@@ -35,7 +35,7 @@ Report documentation changes or confirm that none are required.
 
 ## Architecture and portability
 
-- Use PDFPass2 in user-facing text. Preserve existing executable names, settings and credential storage identifiers, Registry keys, and release asset names for compatibility.
+- Use PDFPass 2 in user-facing text. Preserve existing executable names, settings and credential storage identifiers, Registry keys, and release asset names for compatibility.
 
 - **Core** (`src/PDFPass.Core/`, `net10.0`) owns shared PDF locking, unlocking, watermarking, password generation, and input validation in `PdfUtils.cs`. It uses `IPdfFileSystem` for path comparison and staged output. Core has no project references.
 - **Infrastructure** (`src/PDFPass.Infrastructure/`, `net10.0`) implements Core's filesystem contract for the CLI and WinForms. It owns filesystem OS detection, Windows path normalization, Windows ACL and EFS handling, Unix file modes, and staged output publication and cleanup.
@@ -99,8 +99,8 @@ dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -
 Run the full solution build and all three suites on Windows. `PDFPass.Tests` covers the CLI child process and Windows-specific persistence and output protection.
 
 ```powershell
-dotnet restore PDFPass.sln --locked-mode
-dotnet build PDFPass.sln -c Release --no-restore
+dotnet restore PDFPass2.sln --locked-mode
+dotnet build PDFPass2.sln -c Release --no-restore
 dotnet test tests/PDFPass.Tests/PDFPass.Tests.csproj -c Release --no-build
 dotnet test tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj -c Release --no-build
 dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-build
@@ -110,7 +110,7 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 
 ### Desktop and installer checks
 
-- **Small desktop behavior change** — On an interactive Windows desktop, launch the built Release app detached (e.g., `dotnet run --project src/PDFPass/PDFPass.csproj -c Release --no-build` or the built `PDFPass.exe`) and leave PDFPass2 open for the user to test; in headless or non-interactive sessions, report that manual launch was skipped.
+- **Small desktop behavior change** — On an interactive Windows desktop, launch the built Release app detached (e.g., `dotnet run --project src/PDFPass/PDFPass.csproj -c Release --no-build` or the built `PDFPass.exe`) and leave PDFPass 2 open for the user to test; in headless or non-interactive sessions, report that manual launch was skipped.
 - **Automated UI checks** — Run these when requested or when a refactor restructures a desktop workflow or affects several workflows. Exercise the affected workflows in Windows Sandbox using the local `winapp-sandbox` and `winapp-ui-automation` skills when installed (the CLI lives at `.tools/winappcli/winapp.exe` if not on `PATH`). Pass `--on sandbox` to WinApp `run`, `unregister`, and `ui` commands (`target` subcommands take positional `sandbox`).
 - **Explorer selection smoke test** — Follow [Verify output selection in Windows Sandbox](docs/explorer-selection-smoke-test.md) when changing **Show in File Explorer**.
 - **Sandbox lifecycle** — Use one instance at a time. Leave an unrelated running instance open and report which checks it blocks. Report checks blocked by an unavailable skill, CLI, or sandbox. Follow `winapp-sandbox` lifecycle and failure-preservation rules: do not close or stop a Sandbox without user consent (and keep it running if artifact delivery fails).
@@ -118,8 +118,8 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 
 ## Package and release
 
-- PDFPass2 production release publishing, website dispatch, and automated agent dispatch remain inactive until explicitly authorized. Import legacy workflows as inactive references outside `.github/workflows` (or demonstrate they cannot execute); enable verification-only CI through issue #18 and authorized integration. Target `main` for destination CI; `master` is the read-only source trunk. Verify CI at the integrated revision before owner acceptance of #18; record any explicitly approved missing-evidence waiver.
+- PDFPass 2 production release publishing, website dispatch, and automated agent dispatch remain inactive until explicitly authorized. Import legacy workflows as inactive references outside `.github/workflows` (or demonstrate they cannot execute); enable verification-only CI through issue #18 and authorized integration. Target `main` for destination CI; `master` is the read-only source trunk. Verify CI at the integrated revision before owner acceptance of #18; record any explicitly approved missing-evidence waiver.
 - Treat the following as legacy compatibility requirements, not authorization to publish or modify production releases.
 - For legacy packaging compatibility, reference the restore, publish, and packaging steps in `.github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all `packages.lock.json` files, including the Avalonia spike, host and test projects. After dependency changes, verify applicable locked restore and publish targets. 
 - Preserve legacy published releases and tags. When release migration is authorized, preserve draft staging, tag, asset and checksum verification, version monotonicity and the manual release gate. Review the original release workflow as read-only reference.
-- Preserve the checksum format and the three legacy Windows release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Do not send `app-release-published` to `pdfpass-web` from PDFPass2 until cutover and integration are explicitly approved.
+- Preserve the checksum format and the three legacy Windows release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Do not send `app-release-published` to `pdfpass-web` from PDFPass 2 until cutover and integration are explicitly approved.

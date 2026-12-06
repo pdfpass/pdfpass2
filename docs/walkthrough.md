@@ -1,6 +1,6 @@
-# PDFPass2 reference for the original PDFPass release workflow
+# PDFPass 2 reference for the original PDFPass release workflow
 
-This document records the original PDFPass repository’s migration from PR-driven auto-merge to **Trunk-Based Development with explicit manual `workflow_dispatch` releases** (landed on `master` in `2e484ee`). PDFPass2 retains the workflows as inactive historical references.
+This document records the original PDFPass repository’s migration from PR-driven auto-merge to **Trunk-Based Development with explicit manual `workflow_dispatch` releases** (landed on `master` in `2e484ee`). PDFPass 2 retains the workflows as inactive historical references.
 
 ## Architecture
 

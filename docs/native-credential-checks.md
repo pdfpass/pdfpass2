@@ -1,4 +1,4 @@
-﻿# PDFPass2 native credential checks
+﻿# PDFPass 2 native credential checks
 
 Run these commands from the repository root with the SDK pinned in `global.json`. The harness uses a fresh fixture identifier and checks the native store through separate adapter instances and processes. It covers missing credentials, Unicode and empty values, replacement, preservation after a failed callback, and concurrent read-modify-write updates. The failure check verifies that an unavailable or locked store preserves the in-memory password.
 

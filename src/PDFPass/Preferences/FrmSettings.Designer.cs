@@ -188,7 +188,7 @@ namespace PDFPass.Preferences
 	        chkCloseAfterCompletion.Name = "chkCloseAfterCompletion";
 	        chkCloseAfterCompletion.Size = new System.Drawing.Size(115, 19);
 	        chkCloseAfterCompletion.TabIndex = 17;
-	        chkCloseAfterCompletion.Text = "Zatvoriť PDFPass2";
+	        chkCloseAfterCompletion.Text = "Zatvoriť PDFPass 2";
 	        chkCloseAfterCompletion.UseVisualStyleBackColor = true;
 	        // 
 	        // chkConfirmationDialog

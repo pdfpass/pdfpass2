@@ -48,7 +48,7 @@ function Open-SettingsDialog {
         if ($dialog) { return $dialog.hwnd }
         Start-Sleep -Milliseconds 150
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw 'PDFPass2 Settings did not open.'
+    throw 'PDFPass 2 Settings did not open.'
 }
 
 function Close-SettingsDialog($hwnd, [switch]$Save) {
@@ -62,19 +62,19 @@ function Close-SettingsDialog($hwnd, [switch]$Save) {
         if (-not (Get-PdfPassWindows | Where-Object { $_.hwnd -eq $hwnd })) { return }
         Start-Sleep -Milliseconds 150
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw 'PDFPass2 Settings did not close.'
+    throw 'PDFPass 2 Settings did not close.'
 }
 
-# Do not start Sandbox or send input unless the supplied window belongs to PDFPass2.
+# Do not start Sandbox or send input unless the supplied window belongs to PDFPass 2.
 $mainWindow = Get-PdfPassWindows | Where-Object { $_.hwnd -eq $PdfPassHwnd -and $_.ownerHwnd -eq 0 }
 if (-not $mainWindow) {
-    throw "Window $PdfPassHwnd is not a PDFPass2 main window in Sandbox."
+    throw "Window $PdfPassHwnd is not a PDFPass 2 main window in Sandbox."
 }
 if (-not $mainWindow.isForeground) {
-    throw 'Bring the PDFPass2 main window to the foreground in Sandbox before running the smoke test.'
+    throw 'Bring the PDFPass 2 main window to the foreground in Sandbox before running the smoke test.'
 }
 
-$folder = 'PDFPass2 Reveal Smoke ' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$folder = 'PDFPass 2 Reveal Smoke ' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 $fileName = "R$([char]0xEA)veal, selected.pdf"
 $fixture = [IO.Path]::GetTempFileName()
 try {
@@ -147,7 +147,7 @@ try {
         if ($explorer) { break }
         Start-Sleep -Milliseconds 250
     } while ([DateTime]::UtcNow -lt $deadline)
-    if (-not $explorer) { throw "Explorer did not open '$folder'. Check PDFPass2 for an error." }
+    if (-not $explorer) { throw "Explorer did not open '$folder'. Check PDFPass 2 for an error." }
 
     Invoke-WinApp ui wait-for $fileName -w $explorer.hwnd --property IsSelected --value True --timeout 5000 --on sandbox | Out-Null
     $selection = & (Join-Path $PSScriptRoot 'Test-SandboxExplorerSelection.ps1') -ExplorerHwnd $explorer.hwnd -ExpectedFileName $fileName -WinApp $WinApp
@@ -169,7 +169,7 @@ try {
         }
     } catch {
         $restore = ($original.Keys | ForEach-Object { "$_=$($original[$_])" }) -join ', '
-        throw "Could not restore PDFPass2 preferences. Restore these values manually: $restore. $($_.Exception.Message)"
+        throw "Could not restore PDFPass 2 preferences. Restore these values manually: $restore. $($_.Exception.Message)"
     } finally {
         if ($watermark -eq 'On') { Set-CheckboxState cbWatermark $PdfPassHwnd On }
     }

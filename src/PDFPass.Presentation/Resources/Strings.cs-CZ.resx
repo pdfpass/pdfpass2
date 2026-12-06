@@ -69,7 +69,7 @@
   <value>Hodnota: '</value>
 </data>
     <data name="ApplicationTitle" xml:space="preserve">
-    <value>PDFPass2 - Open Source nástroj pro správu hesel PDF</value>
+    <value>PDFPass 2 - Open Source nástroj pro správu hesel PDF</value>
   </data>
     <data name="InputFile" xml:space="preserve">
     <value>Zdrojový soubor</value>
@@ -264,13 +264,13 @@
     <value>Informace</value>
   </data>
     <data name="PreferencesSaveFailed" xml:space="preserve">
-        <value>PDFPass2 nemohl uložit nastavení. Zkontrolujte přístup k souboru nastavení a zkuste to znovu.</value>
+        <value>PDFPass 2 nemohl uložit nastavení. Zkontrolujte přístup k souboru nastavení a zkuste to znovu.</value>
     </data>
     <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
-        <value>PDFPass2 nemohl získat přístup k zabezpečenému úložišti hesla vlastníka.</value>
+        <value>PDFPass 2 nemohl získat přístup k zabezpečenému úložišti hesla vlastníka.</value>
     </data>
     <data name="SettingsMigrationPending" xml:space="preserve">
-        <value>PDFPass2 nemohl dokončit přenos nastavení. Zkusí to znovu při příštím spuštění.</value>
+        <value>PDFPass 2 nemohl dokončit přenos nastavení. Zkusí to znovu při příštím spuštění.</value>
     </data>
     <data name="UnknownErrorShort" xml:space="preserve">
     <value>Došlo k neočekávané chybě!</value>
@@ -326,7 +326,7 @@
     <value>Zobrazit v Průzkumníku souborů</value>
   </data>
     <data name="ClosePDFPass" xml:space="preserve">
-    <value>Zavřít PDFPass2 po dokončení</value>
+    <value>Zavřít PDFPass 2 po dokončení</value>
   </data>
     <data name="RunProgram" xml:space="preserve">
     <value>Spustit program:</value>
