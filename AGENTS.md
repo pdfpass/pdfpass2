@@ -78,6 +78,8 @@ Preserve the `Task`-based `IMainDialogs` API. Await dialog completion before ref
 
 ## Build and test
 
+The [verification workflow](.github/workflows/verification.yml) runs on pushes to `main` and on pull requests targeting `main`. It uses the SDK pinned in `global.json` for locked restores, runs the Core and Presentation suites on Windows, Ubuntu and macOS, runs the isolated Linux Secret Service and macOS Keychain harnesses, and builds the full solution and tests the source-built Windows host and CLI on Windows. Verify the run for the integrated revision before owner acceptance of #18 and record any explicitly approved missing-evidence waiver.
+
 After the source baseline is imported, use the exact SDK pinned in `global.json` and run commands from the repository root. For bootstrap and documentation-only issues, run checks applicable to the available files and the issue acceptance criteria; report any unavailable checks. For changes to shared projects, review target frameworks, project and package references, and OS API calls against the portability boundaries above.
 
 In the Windows sandbox, PowerShell can emit `InitializeDefaultDrives` during startup when it cannot resolve a mapped drive. Check the command’s exit code and output before treating the warning as a blocker. For `rg`, exit code `1` means no matches. If a PowerShell drive is missing, use absolute local paths for filesystem commands.
@@ -117,7 +119,7 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 
 ## Package and release
 
-- PDFPass 2 production release publishing, website dispatch, and automated agent dispatch remain inactive until explicitly authorized. Legacy automation is archived as inactive references under `docs/legacy-github/`. Enable verification-only CI for `main` through issue #18 and authorized integration. Verify CI at the integrated revision before owner acceptance of #18 and record any explicitly approved missing-evidence waiver.
+- PDFPass 2 production release publishing, website dispatch, and automated agent dispatch remain inactive until explicitly authorized. Legacy automation is archived as inactive references under `docs/legacy-github/`.
 - Treat the following as legacy compatibility requirements, not authorization to publish or modify production releases.
 - For legacy packaging compatibility, reference the restore, publish, and packaging steps in `docs/legacy-github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all `packages.lock.json` files, including the Avalonia spike, host and test projects. After dependency changes, verify applicable locked restore and publish targets.
 - Preserve legacy published releases and tags. When release migration is authorized, preserve draft staging, tag, asset and checksum verification, version monotonicity and the manual release gate. Review the original release workflow as read-only reference.
