@@ -3,23 +3,24 @@
 ## Migration scope
 
 - Destination: `pdfpass/pdfpass2`, trunk `main`. Source: `pdfpass/PDFPass`, trunk `master`, read-only.
-- Bootstrap starts with issue #15. Preserve this destination AGENTS.md during import, including owner changes. Never overwrite it with the source file. Do not start a later issue before its prerequisites are accepted.
+- Bootstrap starts with issue #15, which pins the exact source snapshot. Preserve this destination AGENTS.md during import, including owner changes. Never overwrite it with the source file. Do not start a later issue before its prerequisites are accepted.
 - The architecture, paths and checks below describe the source baseline to be imported; verify them against the actual checkout. Before import, their absence is expected.
 - Preserve the existing WinForms host during coexistence. Introduce Avalonia incrementally through accepted issues. Reuse Core and Presentation; do not duplicate PDF processing or workflow logic. Keep new toolkit and OS-specific integration at host boundaries.
-- The migration debt audit (`P0-P3 - AVALONIA-DEBT.md` after import) defines migration intent, not evidence that the new host exists or that platform checks have passed.
+- The migration debt audit (`P0-P3 - AVALONIA-DEBT.md` after import) is historical. Check the pinned source for completed preparation before proposing new work. It does not prove that the Avalonia host exists or that native checks have passed.
+- The accepted Windows spike (#19) enables independent Linux (#20), macOS (#21) and minimal host (#22) work. Execute one issue at a time; successful native evidence on all three platforms is required before cross-platform release.
 
 ## GitHub issue execution
 
 When instructed to implement the next issue:
 
-1. Find the first open issue whose prerequisites are completed and accepted.
+1. Inspect open issues and prerequisite evidence. Choose the lowest-numbered eligible issue unless the owner specifies another eligible issue. A prerequisite is accepted only when the owner has explicitly accepted its integrated revision in the issue (or closed it as completed with that evidence). An agent report alone is not acceptance. An issue recorded as blocked is ineligible until the blocker is resolved or the owner approves a revised dependency; do not treat it as completed. Independent eligible work may proceed on the next invocation. If none is eligible, report why and stop.
 2. Read its specification, acceptance criteria and relevant comments.
 3. Implement its "Work to Be Done" within the defined scope.
 4. Run required build, tests and acceptance checks.
 5. Report results, evidence, blockers and changed files.
 
 Execute exactly one issue per invocation. Stop after reporting.
-Never bypass dependencies or self-approve acceptance.
+Never bypass dependencies or self-approve acceptance. Report READY FOR REVIEW, BLOCKED or FAILED; a missing check is not a pass.
 Do not push, merge, close issues or activate VASE without owner authorization.
 
 ## Architecture documentation maintenance
@@ -37,7 +38,8 @@ Report documentation changes or confirm that none are required.
 - **Core** (`src/PDFPass.Core/`, `net10.0`) owns shared PDF locking, unlocking, watermarking, password generation, and input validation in `PdfUtils.cs`. It uses `IPdfFileSystem` for path comparison and staged output. Core has no project references.
 - **Infrastructure** (`src/PDFPass.Infrastructure/`, `net10.0`) implements Core's filesystem contract for the CLI and WinForms. It owns filesystem OS detection, Windows path normalization, Windows ACL and EFS handling, Unix file modes, and staged output publication and cleanup.
 - **Presentation** (`src/PDFPass.Presentation/`, `net10.0`) references Core. It owns desktop workflows, output naming, dialog sequencing, localization, and preference defaults. Reuse `Main/MainPresenter.cs` and `Pdf/DesktopLock.cs` for shared workflow and desktop lock settings. Keep view, dialog, shell, and settings interactions behind `IMainView`, `IMainDialogs`, `IOutputShell`, `ISettingsStore`, and `ISecretStore`.
-- **WinForms host** (`src/PDFPass/`, `net10.0-windows`) references Presentation, Core, and Infrastructure. `Program.cs` wires `Main/FrmMain.cs` to the presenter and supplies its PDF operations and Windows adapters. Keep GUI framework dependencies and desktop OS integration here, including controls, native dialogs, clipboard, the Windows shell, Registry, and DPAPI.
+- **Credentials** (`src/PDFPass.Credentials/`) implements `ISecretStore` for current-user Windows DPAPI, macOS Keychain and Linux Secret Service through `SecretStores.ForCurrentUser()`. Reuse these adapters after platform verification; do not duplicate them. Keep owner passwords outside JSON and use isolated test stores for verification.
+- **WinForms host** (`src/PDFPass/`, `net10.0-windows`) references Presentation, Core, and Infrastructure. `Program.cs` wires `Main/FrmMain.cs` to the presenter and supplies its PDF operations and Windows adapters. Keep WinForms-specific controls, native dialogs, clipboard, Windows shell and Registry integration here. Reuse shared credential adapters; keep toolkit dependencies in their respective hosts.
 - **CLI** (`src/PDFPass.Cli/`, `net10.0`) references Core and Infrastructure and links the shared `Properties/AssemblyInfo.cs` source for version metadata. Keep command parsing, password input, output, and exit codes in the CLI. Keep CLI operations noninteractive and independent of the desktop runtime.
 
 Keep Core, Infrastructure, Presentation, and CLI on platform-neutral targets with portable dependencies. The `win-x64` RID is used for release packaging. Keep OS detection, native calls, and platform-specific filesystem APIs out of Core. Compose `new PdfUtils(new PdfFileSystem())` at each host boundary. Reuse Core for PDF operations across entry points and Presentation for workflow rules across desktop hosts.
@@ -51,7 +53,7 @@ Preserve the `Task`-based `IMainDialogs` API. Await dialog completion before ref
 ## Find the code
 
 - **Desktop** — Start with `src/PDFPass.Presentation/Main/MainPresenter.cs` for workflow changes and the corresponding feature folder in `src/PDFPass/` for UI changes. Keep WinForms forms paired with their designer and resource files. Shared strings live in `src/PDFPass.Presentation/Resources/`. Preserve `<RootNamespace>PDFPass</RootNamespace>` in `PDFPass.Presentation.csproj` so `LocalizationService` resolves `PDFPass.Resources.Strings`. Inject a localization instance per desktop host. Keep `src/PDFPass/Properties/AssemblyInfo.cs` intact for the linked CLI build.
-- **Preferences** — Start with `SettingsState.cs`, `SettingsPreferences.cs`, and `JsonSettingsStore.cs` under `src/PDFPass.Presentation/Preferences/`. Persist ordinary preferences in the versioned `LocalApplicationData/PDFPass/settings.json` file using the shared write lock and atomic replacement. Keep the owner password behind `ISecretStore` and out of the persistence model. WinForms uses current-user DPAPI in a separate binary file. `LegacyRegistrySettings.cs` imports the old preferences and password from `HKCU\Software\PDFPASS` read-only and records completion after verification. Preserve the legacy values until the owner explicitly approves deletion. Keep Registry use limited to migration and Windows shell and installer integration.
+- **Preferences** — Start with `SettingsState.cs`, `SettingsPreferences.cs`, and `JsonSettingsStore.cs` under `src/PDFPass.Presentation/Preferences/`. Persist ordinary preferences in the versioned `LocalApplicationData/PDFPass/settings.json` file using the shared write lock and atomic replacement. Keep the owner password behind `ISecretStore` and out of the persistence model. Windows uses current-user DPAPI in a separate binary file through the Credentials project. `LegacyRegistrySettings.cs` imports the old preferences and password from `HKCU\Software\PDFPASS` read-only and records completion after verification. Preserve the legacy values until the owner explicitly approves deletion. Keep Registry use limited to migration and Windows shell and installer integration.
 - **PDF processing** — Trace `MainPresenter` and `src/PDFPass.Cli/Program.cs` into `PdfUtils` before changing shared behavior.
 - **CLI** — `src/PDFPass.Cli/` builds `pdfpassc` (`pdfpassc.exe` on Windows). Keep `src/PDFPass.Cli/`, `CLI-README.md`, `README.md`, and `tests/PDFPass.Tests/CliTests.cs` in sync when changing arguments, stdin password input, environment-variable fallback, overwrite behavior, stdout, stderr, or exit codes. Exercise the CLI as a child process with generated PDFs and temporary output paths.
 
@@ -81,7 +83,7 @@ In the Windows sandbox, PowerShell can emit `InitializeDefaultDrives` during sta
 
 ### Portable checks
 
-Run the Core and Presentation suites directly on Windows, Linux, or macOS. Core tests cover PDF operations, password generation, and Infrastructure's production staging adapter, including Unix file modes on Linux and macOS. Presentation tests use fake host adapters and generated PDFs to exercise workflows and pending dialog decisions. For a CLI source build and smoke run, follow [CLI-README.md](CLI-README.md).
+Run the Core and Presentation suites directly on Windows, Linux, or macOS. Core tests cover PDF operations, password generation, and Infrastructure's production staging adapter, including Unix file modes on Linux and macOS. Presentation tests use fake host adapters and generated PDFs to exercise workflows and pending dialog decisions. For a CLI source build and smoke run, follow [CLI-README.md](CLI-README.md). For native credential changes, inspect `tests/PDFPass.Credentials.NativeTests/` and the pinned source CI reference; exercise applicable native checks in isolated stores and record unavailable platforms as blockers.
 
 ```text
 dotnet restore tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj --locked-mode
@@ -114,8 +116,8 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 
 ## Package and release
 
-- PDFPass2 production release publishing, website dispatch, and automated agent dispatch remain inactive until explicitly authorized. Import legacy workflows only in an inactive form; enable verification-only CI through issue #18. Target `main` for destination CI, not `master`.
+- PDFPass2 production release publishing, website dispatch, and automated agent dispatch remain inactive until explicitly authorized. Import legacy workflows as inactive references outside `.github/workflows` (or demonstrate they cannot execute); enable verification-only CI through issue #18 and authorized integration. Target `main` for destination CI; `master` is the read-only source trunk. Verify CI at the integrated revision before owner acceptance of #18; record any explicitly approved missing-evidence waiver.
 - Treat the following as legacy compatibility requirements, not authorization to publish or modify production releases.
-- For legacy packaging compatibility, reference the restore, publish, and packaging steps in `.github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all `packages.lock.json` files. After dependency changes, verify applicable locked restore and publish targets. 
+- For legacy packaging compatibility, reference the restore, publish, and packaging steps in `.github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all `packages.lock.json` files, including the Avalonia spike, host and test projects. After dependency changes, verify applicable locked restore and publish targets. 
 - Preserve legacy published releases and tags. When release migration is authorized, preserve draft staging, tag, asset and checksum verification, version monotonicity and the manual release gate. Review the original release workflow as read-only reference.
 - Preserve the checksum format and the three legacy Windows release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Do not send `app-release-published` to `pdfpass-web` from PDFPass2 until cutover and integration are explicitly approved.
