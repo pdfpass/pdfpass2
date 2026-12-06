@@ -1,4 +1,4 @@
-# PDFPass password hardening
+# PDFPass2 baseline: legacy password hardening
 
 The findings were checked against baseline commit `982f2ac` on Windows with .NET SDK `10.0.404`.
 

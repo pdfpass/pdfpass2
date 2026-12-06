@@ -1,14 +1,16 @@
-# PDFPass
+# PDFPass2
+
+PDFPass2 continues the original PDFPass desktop app and CLI. Existing commands that use `PDFPass.exe` or `pdfpassc.exe` still work, and the app continues to use your existing preferences and saved owner password.
 
 Downloads, documentation and support: **[https://pdfpass.app](https://pdfpass.app)**
 
 ## Windows installation
 
-The installer sets up PDFPass for your Windows account without administrator rights. You can choose a folder you can write to and register **Open in PDFPass** (localized to the installer language) in the PDF context menu and Windows **Open with** menu.
+The installer sets up PDFPass2 for your Windows account without administrator rights. You can choose a folder you can write to and register **Open in PDFPass2** (localized to the installer language) in the PDF context menu and Windows **Open with** menu. Upgrades reuse the existing installation folder and replace the old shortcuts when the new shortcuts are installed.
 
 If you installed an earlier version for all users, uninstall it before switching to the per-user installer. Removing that older installation may require administrator rights.
 
-To use the portable ZIP, extract it to a folder of your choice. Run `register-context-menu.cmd` to add PDFPass to the PDF context menu and Windows **Open with** menu for your account (pass an optional custom label as the first argument), or `unregister-context-menu.cmd` to remove it. Run `create-desktop-shortcut.cmd` to add a desktop shortcut.
+To use the portable ZIP, extract it to a folder of your choice. Run `register-context-menu.cmd` to add PDFPass2 to the PDF context menu and Windows **Open with** menu for your account (pass an optional custom label as the first argument), or `unregister-context-menu.cmd` to remove it. Run `create-desktop-shortcut.cmd` to add a desktop shortcut.
 
 ## Command-line usage
 

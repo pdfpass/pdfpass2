@@ -69,7 +69,7 @@
         <value>Arvo: '</value>
     </data>
     <data name="ApplicationTitle" xml:space="preserve">
-        <value>PDFPass - Avoimen lähdekoodin PDF-salasananhallinta</value>
+        <value>PDFPass2 - Avoimen lähdekoodin PDF-salasananhallinta</value>
     </data>
     <data name="InputFile" xml:space="preserve">
         <value>Lähdetiedosto</value>
@@ -264,13 +264,13 @@
         <value>Ilmoitus</value>
     </data>
     <data name="PreferencesSaveFailed" xml:space="preserve">
-        <value>PDFPass ei voinut tallentaa asetuksia. Tarkista asetustiedoston käyttöoikeudet ja yritä uudelleen.</value>
+        <value>PDFPass2 ei voinut tallentaa asetuksia. Tarkista asetustiedoston käyttöoikeudet ja yritä uudelleen.</value>
     </data>
     <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
-        <value>PDFPass ei voinut käyttää omistajan salasanan suojattua tallennustilaa.</value>
+        <value>PDFPass2 ei voinut käyttää omistajan salasanan suojattua tallennustilaa.</value>
     </data>
     <data name="SettingsMigrationPending" xml:space="preserve">
-        <value>PDFPass ei voinut viimeistellä asetusten siirtoa. Se yrittää uudelleen seuraavalla käynnistyskerralla.</value>
+        <value>PDFPass2 ei voinut viimeistellä asetusten siirtoa. Se yrittää uudelleen seuraavalla käynnistyskerralla.</value>
     </data>
     <data name="UnknownErrorShort" xml:space="preserve">
         <value>Tapahtui odottamaton virhe.</value>
@@ -326,7 +326,7 @@
         <value>Näytä Resurssienhallinnassa</value>
     </data>
     <data name="ClosePDFPass" xml:space="preserve">
-        <value>Sulje PDFPass toiminnon jälkeen</value>
+        <value>Sulje PDFPass2 toiminnon jälkeen</value>
     </data>
     <data name="RunProgram" xml:space="preserve">
         <value>Suorita ohjelma:</value>

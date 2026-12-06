@@ -1,4 +1,4 @@
-# PDFPass engineering hardening audit
+# PDFPass2 baseline: legacy engineering hardening audit
 
 The audit compared baseline `982f2ac` with the three remediation commits `7ec3d10`, `497e566`, and `13dd3d2` and reviewed the resulting behavior on Windows using .NET SDK `10.0.404` and iText `9.8.1.1`. See [the original findings](engineering-hardening.md).
 

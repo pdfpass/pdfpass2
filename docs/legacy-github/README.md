@@ -1,4 +1,4 @@
-# PDFPass source baseline
+# PDFPass2 source baseline and archived automation
 
 PDFPass2 was bootstrapped from [PDFPass commit `659f3b96dc276970e2ce394d131e8d30e2a78c38`](https://github.com/pdfpass/PDFPass/commit/659f3b96dc276970e2ce394d131e8d30e2a78c38), with Git tree `09e40ac2c444e6d2375d3df23e62729f73c381c6`. The import retains the destination `AGENTS.md` and `LICENSE` from `1414ea2cdee72fbac7da1152ce06228d32ac60aa`. [Bootstrap issue #15](https://github.com/pdfpass/pdfpass2/issues/15)
 

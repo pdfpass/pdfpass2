@@ -3,7 +3,7 @@ setlocal DisableDelayedExpansion
 
 SET EXT=pdf
 SET ACTION=PDFPass.PDF
-SET MENU_TEXT="Open with PDFPass"
+SET MENU_TEXT="Open with PDFPass2"
 SET "EXE_FILE=%~dp0PDFPass.exe"
 setlocal EnableDelayedExpansion
 

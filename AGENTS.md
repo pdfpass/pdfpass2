@@ -35,6 +35,8 @@ Report documentation changes or confirm that none are required.
 
 ## Architecture and portability
 
+- Use PDFPass2 in user-facing text. Preserve existing executable names, settings and credential storage identifiers, Registry keys, and release asset names for compatibility.
+
 - **Core** (`src/PDFPass.Core/`, `net10.0`) owns shared PDF locking, unlocking, watermarking, password generation, and input validation in `PdfUtils.cs`. It uses `IPdfFileSystem` for path comparison and staged output. Core has no project references.
 - **Infrastructure** (`src/PDFPass.Infrastructure/`, `net10.0`) implements Core's filesystem contract for the CLI and WinForms. It owns filesystem OS detection, Windows path normalization, Windows ACL and EFS handling, Unix file modes, and staged output publication and cleanup.
 - **Presentation** (`src/PDFPass.Presentation/`, `net10.0`) references Core. It owns desktop workflows, output naming, dialog sequencing, localization, and preference defaults. Reuse `Main/MainPresenter.cs` and `Pdf/DesktopLock.cs` for shared workflow and desktop lock settings. Keep view, dialog, shell, and settings interactions behind `IMainView`, `IMainDialogs`, `IOutputShell`, `ISettingsStore`, and `ISecretStore`.
@@ -108,7 +110,7 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 
 ### Desktop and installer checks
 
-- **Small desktop behavior change** — On an interactive Windows desktop, launch the built Release app detached (e.g., `dotnet run --project src/PDFPass/PDFPass.csproj -c Release --no-build` or the built `PDFPass.exe`) and leave PDFPass open for the user to test; in headless or non-interactive sessions, report that manual launch was skipped.
+- **Small desktop behavior change** — On an interactive Windows desktop, launch the built Release app detached (e.g., `dotnet run --project src/PDFPass/PDFPass.csproj -c Release --no-build` or the built `PDFPass.exe`) and leave PDFPass2 open for the user to test; in headless or non-interactive sessions, report that manual launch was skipped.
 - **Automated UI checks** — Run these when requested or when a refactor restructures a desktop workflow or affects several workflows. Exercise the affected workflows in Windows Sandbox using the local `winapp-sandbox` and `winapp-ui-automation` skills when installed (the CLI lives at `.tools/winappcli/winapp.exe` if not on `PATH`). Pass `--on sandbox` to WinApp `run`, `unregister`, and `ui` commands (`target` subcommands take positional `sandbox`).
 - **Explorer selection smoke test** — Follow [Verify output selection in Windows Sandbox](docs/explorer-selection-smoke-test.md) when changing **Show in File Explorer**.
 - **Sandbox lifecycle** — Use one instance at a time. Leave an unrelated running instance open and report which checks it blocks. Report checks blocked by an unavailable skill, CLI, or sandbox. Follow `winapp-sandbox` lifecycle and failure-preservation rules: do not close or stop a Sandbox without user consent (and keep it running if artifact delivery fails).

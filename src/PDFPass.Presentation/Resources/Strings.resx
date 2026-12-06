@@ -69,7 +69,7 @@
   <value>Value: '</value>
 </data>
     <data name="ApplicationTitle" xml:space="preserve">
-    <value>PDFPass - Open Source PDF Password Manager</value>
+    <value>PDFPass2 - Open Source PDF Password Manager</value>
   </data>
     <data name="InputFile" xml:space="preserve">
     <value>Source File</value>
@@ -264,13 +264,13 @@
     <value>Information</value>
   </data>
     <data name="PreferencesSaveFailed" xml:space="preserve">
-        <value>PDFPass could not save the preferences. Check access to the settings file and try again.</value>
+        <value>PDFPass2 could not save the preferences. Check access to the settings file and try again.</value>
     </data>
     <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
-        <value>PDFPass could not access secure storage for the owner password.</value>
+        <value>PDFPass2 could not access secure storage for the owner password.</value>
     </data>
     <data name="SettingsMigrationPending" xml:space="preserve">
-        <value>PDFPass could not finish migrating the settings. It will try again the next time it starts.</value>
+        <value>PDFPass2 could not finish migrating the settings. It will try again the next time it starts.</value>
     </data>
     <data name="UnknownErrorShort" xml:space="preserve">
     <value>An unexpected error occurred!</value>
@@ -326,7 +326,7 @@
     <value>Show in File Explorer</value>
   </data>
     <data name="ClosePDFPass" xml:space="preserve">
-    <value>Close PDFPass when done</value>
+    <value>Close PDFPass2 when done</value>
   </data>
     <data name="RunProgram" xml:space="preserve">
     <value>Run program:</value>

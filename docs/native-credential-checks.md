@@ -1,4 +1,4 @@
-﻿# Native credential checks
+﻿# PDFPass2 native credential checks
 
 Run these commands from the repository root with the SDK pinned in `global.json`. The harness uses a fresh fixture identifier and checks the native store through separate adapter instances and processes. It covers missing credentials, Unicode and empty values, replacement, preservation after a failed callback, and concurrent read-modify-write updates. The failure check verifies that an unavailable or locked store preserves the in-memory password.
 
@@ -44,7 +44,7 @@ bash tests/PDFPass.Credentials.NativeTests/linux.sh
 
 Each run gets private home, configuration, data, and runtime directories and a D-Bus session with service activation disabled. The harness checks failure when the bus address is missing and when a reachable bus has no Secret Service owner. It then uses GNOME Keyring's persistent login collection for round trips and four concurrent updates from separate processes. The script confirms the same collection stays locked during the failure check, then restarts Keyring and verifies the final value from a fresh process. The script stops and reaps Keyring, lets `dbus-run-session` stop the bus, and removes the fixture on exit.
 
-### Verification
+### Verification of the imported PDFPass baseline
 
 - Ubuntu 24.04.4 under WSL2 passed locked restore, the Release build, and three consecutive Linux script runs using .NET SDK 10.0.404, D-Bus 1.14.10, and Ubuntu's GNOME Keyring 46.1 package. `bash -n`, ShellCheck, and `actionlint` passed.
 - A forced harness failure propagated exit code 42. A separate run with four deliberately stalled workers returned a nonzero exit code and reaped all four workers. Both failure paths removed the Keyring daemon, D-Bus session, and temporary fixture.
