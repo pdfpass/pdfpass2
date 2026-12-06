@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
+        <xsd:element name="root" msdata:IsDataSet="true">
+            <xsd:complexType>
+                <xsd:choice maxOccurs="unbounded">
+                    <xsd:element name="metadata">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" use="required" type="xsd:string"/>
+                            <xsd:attribute name="type" type="xsd:string"/>
+                            <xsd:attribute name="mimetype" type="xsd:string"/>
+                            <xsd:attribute ref="xml:space"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="assembly">
+                        <xsd:complexType>
+                            <xsd:attribute name="alias" type="xsd:string"/>
+                            <xsd:attribute name="name" type="xsd:string"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="data">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1"/>
+                            <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3"/>
+                            <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4"/>
+                            <xsd:attribute ref="xml:space"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="resheader">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" type="xsd:string" use="required"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                </xsd:choice>
+            </xsd:complexType>
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+
+    <!-- Main form resources -->
+    <data name="ClipboardValuePrefix" xml:space="preserve">
+        <value>Arvo: '</value>
+    </data>
+    <data name="ApplicationTitle" xml:space="preserve">
+        <value>PDFPass - Avoimen lähdekoodin PDF-salasananhallinta</value>
+    </data>
+    <data name="InputFile" xml:space="preserve">
+        <value>Lähdetiedosto</value>
+    </data>
+    <data name="SelectFileToLock" xml:space="preserve">
+        <value>Valitse lukittava tiedosto:</value>
+    </data>
+    <data name="SelectFileToUnlock" xml:space="preserve">
+        <value>Valitse tiedosto, jonka lukitus avataan:</value>
+    </data>
+    <data name="OutputFile" xml:space="preserve">
+        <value>Kohdetiedosto</value>
+    </data>
+    <data name="SelectPathForLockedFile" xml:space="preserve">
+        <value>Valitse lukitun tiedoston tallennussijainti:</value>
+    </data>
+    <data name="SelectPathForUnlockedFile" xml:space="preserve">
+        <value>Valitse avatun tiedoston tallennussijainti:</value>
+    </data>
+    <data name="Passwords" xml:space="preserve">
+        <value>Salasanat</value>
+    </data>
+    <data name="CopiedToClipboard" xml:space="preserve">
+        <value>Kopioitu leikepöydälle.</value>
+    </data>
+    <data name="UserPassword" xml:space="preserve">
+        <value>Käyttäjän salasana</value>
+    </data>
+    <data name="DefaultPassword" xml:space="preserve">
+        <value>Oletus</value>
+    </data>
+    <data name="ClearPassword" xml:space="preserve">
+        <value>Tyhjennä</value>
+    </data>
+    <data name="Generate" xml:space="preserve">
+        <value>Luo</value>
+    </data>
+    <data name="EnterPassword" xml:space="preserve">
+        <value>(anna salasana)</value>
+    </data>
+    <data name="EnterUserPassword" xml:space="preserve">
+        <value>(anna käyttäjän salasana)</value>
+    </data>
+    <data name="EnterOwnerPassword" xml:space="preserve">
+        <value>(anna omistajan salasana)</value>
+    </data>
+    <data name="PasswordLengthWarning" xml:space="preserve">
+        <value>Yli 32 merkin salasanat lyhennetään PDF-määrityksen mukaisesti.</value>
+    </data>
+    <data name="Paste" xml:space="preserve">
+        <value>Liitä</value>
+    </data>
+    <data name="Copy" xml:space="preserve">
+        <value>Kopioi</value>
+    </data>
+    <data name="Unlock" xml:space="preserve">
+        <value>Avaa lukitus</value>
+    </data>
+    <data name="Lock" xml:space="preserve">
+        <value>Lukitse</value>
+    </data>
+    <data name="Close" xml:space="preserve">
+        <value>Sulje</value>
+    </data>
+    <data name="PDFFiles" xml:space="preserve">
+        <value>PDF-tiedostot</value>
+    </data>
+    <data name="AllFiles" xml:space="preserve">
+        <value>Kaikki tiedostot</value>
+    </data>
+    <data name="Settings" xml:space="preserve">
+        <value>Asetukset</value>
+    </data>
+    <data name="Version" xml:space="preserve">
+        <value>Versio: </value>
+    </data>
+    <data name="Watermark" xml:space="preserve">
+        <value>Vesileima</value>
+    </data>
+    <data name="Text" xml:space="preserve">
+        <value>Teksti:</value>
+    </data>
+    <data name="UseWatermark" xml:space="preserve">
+        <value>Lisää vesileima 💧</value>
+    </data>
+    <data name="WatermarkOpacity" xml:space="preserve">
+        <value>Vesileiman peittävyys (%)</value>
+    </data>
+    <data name="Opacity" xml:space="preserve">
+        <value>Peittävyys</value>
+    </data>
+    <data name="Sample" xml:space="preserve">
+        <value>NÄYTE</value>
+    </data>
+    <data name="WCopy" xml:space="preserve">
+        <value>KOPIO</value>
+    </data>
+    <data name="Confidential" xml:space="preserve">
+        <value>LUOTTAMUKSELLINEN</value>
+    </data>
+    <data name="Draft" xml:space="preserve">
+        <value>LUONNOS</value>
+    </data>
+
+    <data name="StatusReady" xml:space="preserve">
+        <value>Valmis</value>
+    </data>
+    <data name="StatusLocking" xml:space="preserve">
+        <value>Lukitaan…</value>
+    </data>
+    <data name="StatusUnlocking" xml:space="preserve">
+        <value>Avataan lukitusta…</value>
+    </data>
+    <data name="StatusCompleted" xml:space="preserve">
+        <value>Toiminto on valmis.</value>
+    </data>
+
+    <!-- Error messages -->
+    <data name="FileNotPdfOrDamaged" xml:space="preserve">
+        <value>Tiedosto ei ole PDF-tiedosto tai se on vioittunut.</value>
+    </data>
+    <data name="ErrorTitle" xml:space="preserve">
+        <value>Virhe</value>
+    </data>
+    <data name="SourceAndDestinationSame" xml:space="preserve">
+        <value>Lähde- ja kohdetiedosto eivät voi olla samat, eikä tiedostopolku saa olla tyhjä.</value>
+    </data>
+    <data name="SourceDestinationError" xml:space="preserve">
+        <value>Virheellinen lähde- tai kohdetiedosto</value>
+    </data>
+    <data name="SourceFileDoesNotExist" xml:space="preserve">
+        <value>Lähdetiedostoa ei löydy.</value>
+    </data>
+    <data name="ConfirmOverwriteFile" xml:space="preserve">
+        <value>Kohdetiedosto on jo olemassa. Korvaaminen kirjoittaa nykyisen tiedoston päälle.</value>
+    </data>
+   <data name="DialogCancel" xml:space="preserve">
+       <value>&amp;Peruuta</value>
+   </data>
+   <data name="DialogReplace" xml:space="preserve">
+       <value>&amp;Korvaa</value>
+   </data>
+    <data name="OverwriteFile" xml:space="preserve">
+        <value>Korvataanko tiedosto?</value>
+    </data>
+    <data name="NoPasswordEntered" xml:space="preserve">
+        <value>Salasanaa ei ole annettu. Anna vähintään yksi salasana.</value>
+    </data>
+    <data name="NoReadingPasswordWarning" xml:space="preserve">
+        <value>Asiakirjan avaussalasanaa ei ole annettu. Jatketaanko silti?</value>
+    </data>
+    <data name="MatchingPasswordsWarning" xml:space="preserve">
+        <value>Käyttäjän ja omistajan salasanat ovat samat. Jokainen, joka tietää salasanan, voi avata PDF-tiedoston täydellisin käyttöoikeuksin. Lukitaanko silti?</value>
+    </data>
+    <data name="Warning" xml:space="preserve">
+        <value>Varoitus</value>
+    </data>
+    <data name="ConfirmReadingPassword" xml:space="preserve">
+        <value>Anna käyttäjän salasana uudelleen.</value>
+    </data>
+    <data name="ConfirmReadingPasswordTitle" xml:space="preserve">
+        <value>Vahvista käyttäjän salasana</value>
+    </data>
+    <data name="PasswordsMismatch" xml:space="preserve">
+        <value>Salasanat eivät täsmää. Yritä uudelleen.</value>
+    </data>
+    <data name="OwnerPasswordSetConfirm" xml:space="preserve">
+        <value>Anna omistajan salasana uudelleen.</value>
+    </data>
+    <data name="ConfirmOwnerPasswordTitle" xml:space="preserve">
+        <value>Vahvista omistajan salasana</value>
+    </data>
+    <data name="OwnerPasswordMismatch" xml:space="preserve">
+        <value>Omistajan salasana ei täsmää. Yritä uudelleen.</value>
+    </data>
+    <data name="UnknownError" xml:space="preserve">
+        <value>Tiedoston käsittelyn aikana tapahtui odottamaton virhe: </value>
+    </data>
+    <data name="IncorrectPassword" xml:space="preserve">
+        <value>Väärä salasana. Yritä uudelleen.</value>
+    </data>
+    <data name="OwnerPasswordRequired" xml:space="preserve">
+        <value>Tämä PDF-tiedosto on suojattu myös omistajan salasanalla. Anna omistajan salasana.</value>
+    </data>
+    <data name="OwnerPasswordRequiredStatus" xml:space="preserve">
+        <value>Tämä PDF-tiedosto on suojattu myös omistajan salasanalla.</value>
+    </data>
+    <data name="InvalidFilePathsStatus" xml:space="preserve">
+        <value>Valitse eri lähde- ja kohdetiedostot.</value>
+    </data>
+    <data name="Information" xml:space="preserve">
+        <value>Ilmoitus</value>
+    </data>
+    <data name="PreferencesSaveFailed" xml:space="preserve">
+        <value>PDFPass ei voinut tallentaa asetuksia. Tarkista asetustiedoston käyttöoikeudet ja yritä uudelleen.</value>
+    </data>
+    <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
+        <value>PDFPass ei voinut käyttää omistajan salasanan suojattua tallennustilaa.</value>
+    </data>
+    <data name="SettingsMigrationPending" xml:space="preserve">
+        <value>PDFPass ei voinut viimeistellä asetusten siirtoa. Se yrittää uudelleen seuraavalla käynnistyskerralla.</value>
+    </data>
+    <data name="UnknownErrorShort" xml:space="preserve">
+        <value>Tapahtui odottamaton virhe.</value>
+    </data>
+    <data name="CannotRunCommand" xml:space="preserve">
+        <value>Komentoa ei voida suorittaa. Virhe: </value>
+    </data>
+
+    <!-- Settings form resources -->
+    <data name="ShowLockSuccessDialog" xml:space="preserve">
+        <value>Ilmoita lukituksen onnistumisesta</value>
+    </data>
+    <data name="LockSuccessful" xml:space="preserve">
+        <value>PDF lukittiin.</value>
+    </data>
+    <data name="SettingsTitle" xml:space="preserve">
+        <value>Asetukset</value>
+    </data>
+    <data name="Copyright" xml:space="preserve">
+        <value>Tekijänoikeus 2026. Lisensoitu AGPL-lisenssillä.</value>
+    </data>
+    <data name="Confirm" xml:space="preserve">
+        <value>Tallenna</value>
+    </data>
+    <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+    <data name="DialogYes" xml:space="preserve">
+    <value>&amp;Kyllä</value>
+  </data>
+    <data name="DialogNo" xml:space="preserve">
+    <value>&amp;Ei</value>
+  </data>
+    <data name="Cancel" xml:space="preserve">
+        <value>Peruuta</value>
+    </data>
+    <data name="AfterLocking" xml:space="preserve">
+        <value>Lukituksen jälkeen</value>
+    </data>
+    <data name="OutputFilePathAdded" xml:space="preserve">
+        <value>(Kohdetiedoston polku lisätään viimeiseksi parametriksi)</value>
+    </data>
+    <data name="Parameters" xml:space="preserve">
+        <value>Parametrit:</value>
+    </data>
+    <data name="ParametersPlaceholder" xml:space="preserve">
+        <value>(ohjelman parametrit)</value>
+    </data>
+    <data name="OpenOutputFile" xml:space="preserve">
+        <value>Avaa kohdetiedosto</value>
+    </data>
+    <data name="OpenFileInExplorer" xml:space="preserve">
+        <value>Näytä Resurssienhallinnassa</value>
+    </data>
+    <data name="ClosePDFPass" xml:space="preserve">
+        <value>Sulje PDFPass toiminnon jälkeen</value>
+    </data>
+    <data name="RunProgram" xml:space="preserve">
+        <value>Suorita ohjelma:</value>
+    </data>
+    <data name="ProgramPathPlaceholder" xml:space="preserve">
+        <value>(ohjelman polku)</value>
+    </data>
+    <data name="LockOptions" xml:space="preserve">
+        <value>Lukitusasetukset</value>
+    </data>
+    <data name="SetAutomatically" xml:space="preserve">
+        <value>Aseta automaattisesti</value>
+    </data>
+    <data name="ShowPassword" xml:space="preserve">
+        <value>Näytä salasana</value>
+      </data>
+    <data name="HidePassword" xml:space="preserve">
+        <value>Piilota salasana</value>
+      </data>
+    <data name="OwnerPassword" xml:space="preserve">
+        <value>Omistajan salasana:</value>
+    </data>
+    <data name="PermanentOwnerPassword" xml:space="preserve">
+        <value>(pysyvä omistajan salasana)</value>
+    </data>
+    <data name="PermissionsIgnoredWarning" xml:space="preserve">
+        <value>PDF-käyttöoikeuksien noudattamista ei voida taata.</value>
+    </data>
+    <data name="LearnMore" xml:space="preserve">
+        <value>Lue lisää</value>
+    </data>
+    <data name="AllowPrintingLowRes" xml:space="preserve">
+        <value>Salli tulostus (pieni tarkkuus)</value>
+    </data>
+    <data name="AllowPageArrangement" xml:space="preserve">
+        <value>Salli sivujen järjestäminen</value>
+    </data>
+    <data name="AllowAccessTechnologies" xml:space="preserve">
+        <value>Salli käyttö apuvälineillä</value>
+    </data>
+    <data name="AllowFillForm" xml:space="preserve">
+        <value>Salli lomakkeiden täyttö</value>
+    </data>
+    <data name="AllowAddAnnotations" xml:space="preserve">
+        <value>Salli kommenttien lisääminen</value>
+    </data>
+    <data name="AllowDocumentModification" xml:space="preserve">
+        <value>Salli asiakirjan muokkaus</value>
+    </data>
+    <data name="AllowContentCopy" xml:space="preserve">
+        <value>Salli sisällön kopiointi</value>
+    </data>
+    <data name="Permissions" xml:space="preserve">
+        <value>Käyttöoikeudet</value>
+    </data>
+    <data name="AllowPrintingHighRes" xml:space="preserve">
+        <value>Salli tulostus (suuri tarkkuus)</value>
+    </data>
+    <data name="LockMetadata" xml:space="preserve">
+        <value>Lukitse metatiedot</value>
+    </data>
+    <data name="Algorithm" xml:space="preserve">
+        <value>Algoritmi:</value>
+    </data>
+    <data name="ConfirmPassword" xml:space="preserve">
+        <value>Vahvista salasanat</value>
+    </data>
+    <data name="ExecutableFiles" xml:space="preserve">
+        <value>Suoritettavat tiedostot (*.exe, *.bat, *.com)</value>
+    </data>
+    <data name="SupportDeveloper" xml:space="preserve">
+        <value>Tue kehittäjää pienellä lahjoituksella! 💳</value>
+    </data>
+    <data name="AES256Recommended" xml:space="preserve">
+        <value>AES-256 (Adobe Reader 8+) [suositus]</value>
+    </data>
+    <data name="AES128" xml:space="preserve">
+        <value>AES-128 (Adobe Reader 7+)</value>
+    </data>
+    <data name="RC4128" xml:space="preserve">
+        <value>RC4-128 (Adobe Reader 6+)</value>
+    </data>
+    <data name="RunFileNotExists" xml:space="preserve">
+        <value>Suoritettavaa ohjelmatiedostoa ei löydy.</value>
+    </data>
+
+    <!-- Input box resources -->
+
+    <!-- Command-line options -->
+    <data name="OwnerPassOption" xml:space="preserve">
+        <value>Määritä omistajan salasana</value>
+    </data>
+    <data name="UserPassOption" xml:space="preserve">
+        <value>Määritä asiakirjan avaussalasana</value>
+    </data>
+    <data name="InputFileOption" xml:space="preserve">
+        <value>Määritä lukittava PDF-tiedosto</value>
+    </data>
+    <data name="OutputFileOption" xml:space="preserve">
+        <value>Määritä lukittu kohdetiedosto</value>
+    </data>
+    <data name="RunImmediatelyOption" xml:space="preserve">
+        <value>Lukitse heti painamatta Lukitse-painiketta</value>
+    </data>
+    <data name="CommandLineError" xml:space="preserve">
+        <value>Virhe komentoriviparametreissa: </value>
+    </data>
+    <data name="SettingsChanged" xml:space="preserve">
+        <value>Ilmoitus asetusten muutoksista.</value>
+    </data>
+
+    <!-- File handling -->
+    <data name="Locked" xml:space="preserve">
+        <value>lukittu</value>
+    </data>
+    <data name="Unlocked" xml:space="preserve">
+        <value>avattu</value>
+    </data>
+    <data name="FileNotExist" xml:space="preserve">
+        <value>Tiedostoa ei löydy.</value>
+    </data>
+  <data name="Password" xml:space="preserve">
+    <value>Salasana</value>
+  </data>
+  <data name="UnlockMode" xml:space="preserve">
+    <value>Lukituksen avaustila</value>
+  </data>
+  <data name="StandardMode" xml:space="preserve">
+    <value>Tavallinen</value>
+  </data>
+  <data name="RecoveryMode" xml:space="preserve">
+    <value>Palautus</value>
+  </data>
+  <data name="StandardModeDescription" xml:space="preserve">
+    <value>Edellyttää omistajan oikeuksia.</value>
+  </data>
+  <data name="RecoveryModeDescription" xml:space="preserve">
+    <value>Poistaa salasanat ja rajoitukset, myös omistajan asettamat rajoitukset.</value>
+  </data>
+  <data name="Recover" xml:space="preserve">
+    <value>Palauta</value>
+  </data>
+  <data name="StatusRecovering" xml:space="preserve">
+    <value>Palautetaan…</value>
+  </data>
+  <data name="StatusReadyOriginalPreserved" xml:space="preserve">
+    <value>Valmis · Alkuperäinen tiedosto säilytetään</value>
+  </data>
+</root>

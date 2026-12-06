@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
+        <xsd:element name="root" msdata:IsDataSet="true">
+            <xsd:complexType>
+                <xsd:choice maxOccurs="unbounded">
+                    <xsd:element name="metadata">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" use="required" type="xsd:string"/>
+                            <xsd:attribute name="type" type="xsd:string"/>
+                            <xsd:attribute name="mimetype" type="xsd:string"/>
+                            <xsd:attribute ref="xml:space"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="assembly">
+                        <xsd:complexType>
+                            <xsd:attribute name="alias" type="xsd:string"/>
+                            <xsd:attribute name="name" type="xsd:string"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="data">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1"/>
+                            <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3"/>
+                            <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4"/>
+                            <xsd:attribute ref="xml:space"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="resheader">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" type="xsd:string" use="required"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                </xsd:choice>
+            </xsd:complexType>
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+
+    <!-- Main form resources -->
+    <data name="ClipboardValuePrefix" xml:space="preserve">
+  <value>Value: '</value>
+</data>
+    <data name="ApplicationTitle" xml:space="preserve">
+    <value>PDFPass - Open Source PDF Password Manager</value>
+  </data>
+    <data name="InputFile" xml:space="preserve">
+    <value>Source File</value>
+  </data>
+    <data name="SelectFileToLock" xml:space="preserve">
+    <value>Select a file to lock:</value>
+  </data>
+    <data name="SelectFileToUnlock" xml:space="preserve">
+    <value>Select a file to unlock:</value>
+  </data>
+    <data name="OutputFile" xml:space="preserve">
+    <value>Destination File</value>
+  </data>
+    <data name="SelectPathForLockedFile" xml:space="preserve">
+    <value>Select a destination for the locked file:</value>
+  </data>
+    <data name="SelectPathForUnlockedFile" xml:space="preserve">
+    <value>Select a destination for the unlocked file:</value>
+  </data>
+    <data name="Passwords" xml:space="preserve">
+    <value>Passwords</value>
+  </data>
+    <data name="CopiedToClipboard" xml:space="preserve">
+    <value>Copied to clipboard.</value>
+  </data>
+    <data name="UserPassword" xml:space="preserve">
+    <value>User password</value>
+  </data>
+    <data name="DefaultPassword" xml:space="preserve">
+    <value>Default</value>
+  </data>
+    <data name="ClearPassword" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+    <data name="Generate" xml:space="preserve">
+    <value>Generate</value>
+  </data>
+    <data name="EnterPassword" xml:space="preserve">
+    <value>(enter password)</value>
+  </data>
+    <data name="EnterUserPassword" xml:space="preserve">
+    <value>(enter user password)</value>
+  </data>
+    <data name="EnterOwnerPassword" xml:space="preserve">
+    <value>(enter owner password)</value>
+  </data>
+    <data name="PasswordLengthWarning" xml:space="preserve">
+    <value>Passwords longer than 32 characters will be truncated per PDF specification.</value>
+  </data>
+    <data name="Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+    <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+    <data name="Unlock" xml:space="preserve">
+      <value>Unlock</value>
+    </data>
+    <data name="Lock" xml:space="preserve">
+      <value>Lock</value>
+    </data>
+    <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+    <data name="PDFFiles" xml:space="preserve">
+    <value>PDF files</value>
+  </data>
+    <data name="AllFiles" xml:space="preserve">
+    <value>All files</value>
+  </data>
+    <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+    <data name="Version" xml:space="preserve">
+    <value>Version: </value>
+  </data>
+    <data name="Watermark" xml:space="preserve">
+    <value>Watermark</value>
+  </data>
+    <data name="Text" xml:space="preserve">
+    <value>Text:</value>
+  </data>
+    <data name="UseWatermark" xml:space="preserve">
+    <value>Apply watermark 💧</value>
+  </data>
+    <data name="WatermarkOpacity" xml:space="preserve">
+    <value>Watermark opacity (%)</value>
+  </data>
+    <data name="Opacity" xml:space="preserve">
+    <value>Opacity</value>
+  </data>
+    <data name="Sample" xml:space="preserve">
+    <value>SAMPLE</value>
+  </data>
+  <data name="WCopy" xml:space="preserve">
+    <value>COPY</value>
+  </data>
+    <data name="Confidential" xml:space="preserve">
+    <value>CONFIDENTIAL</value>
+  </data>
+    <data name="Draft" xml:space="preserve">
+    <value>DRAFT</value>
+  </data>
+
+    <data name="StatusReady" xml:space="preserve">
+        <value>Ready</value>
+    </data>
+    <data name="StatusLocking" xml:space="preserve">
+        <value>Locking…</value>
+    </data>
+    <data name="StatusUnlocking" xml:space="preserve">
+        <value>Unlocking…</value>
+    </data>
+    <data name="StatusCompleted" xml:space="preserve">
+        <value>Operation completed.</value>
+    </data>
+
+    <!-- Error messages -->
+    <data name="FileNotPdfOrDamaged" xml:space="preserve">
+    <value>The file is not a PDF or is corrupted!</value>
+  </data>
+    <data name="ErrorTitle" xml:space="preserve">
+    <value>Error</value>
+  </data>
+    <data name="SourceAndDestinationSame" xml:space="preserve">
+    <value>Source and destination files cannot be the same or empty.</value>
+  </data>
+    <data name="SourceDestinationError" xml:space="preserve">
+    <value>Invalid source/destination</value>
+  </data>
+    <data name="SourceFileDoesNotExist" xml:space="preserve">
+    <value>Source file does not exist.</value>
+  </data>
+    <data name="ConfirmOverwriteFile" xml:space="preserve">
+    <value>The destination file already exists. Replacing it will overwrite the current file.</value>
+  </data>
+ <data name="DialogCancel" xml:space="preserve">
+   <value>&amp;Cancel</value>
+ </data>
+ <data name="DialogReplace" xml:space="preserve">
+   <value>&amp;Replace</value>
+ </data>
+    <data name="OverwriteFile" xml:space="preserve">
+    <value>Overwrite file?</value>
+  </data>
+    <data name="NoPasswordEntered" xml:space="preserve">
+    <value>No password entered! (at least one password is required)</value>
+  </data>
+    <data name="NoReadingPasswordWarning" xml:space="preserve">
+    <value>No document password entered! Continue anyway?</value>
+  </data>
+    <data name="MatchingPasswordsWarning" xml:space="preserve">
+    <value>The user and owner passwords are the same. Anyone who knows this password can open the PDF with full permissions. Lock anyway?</value>
+  </data>
+    <data name="Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+    <data name="ConfirmReadingPassword" xml:space="preserve">
+    <value>Re-enter the user password.</value>
+  </data>
+    <data name="ConfirmReadingPasswordTitle" xml:space="preserve">
+    <value>Confirm user password</value>
+  </data>
+    <data name="PasswordsMismatch" xml:space="preserve">
+    <value>Passwords do not match. Please try again.</value>
+  </data>
+    <data name="OwnerPasswordSetConfirm" xml:space="preserve">
+    <value>Re-enter the owner password.</value>
+  </data>
+    <data name="ConfirmOwnerPasswordTitle" xml:space="preserve">
+    <value>Confirm owner password</value>
+  </data>
+    <data name="OwnerPasswordMismatch" xml:space="preserve">
+    <value>Owner password does not match. Please try again.</value>
+  </data>
+    <data name="UnknownError" xml:space="preserve">
+    <value>An unexpected error occurred while processing the file: </value>
+  </data>
+    <data name="IncorrectPassword" xml:space="preserve">
+    <value>Incorrect password. Please try again.</value>
+  </data>
+    <data name="OwnerPasswordRequired" xml:space="preserve">
+    <value>This PDF is also protected with an owner password. You need to enter that password.</value>
+  </data>
+  <data name="OwnerPasswordRequiredStatus" xml:space="preserve">
+    <value>This PDF is also protected with an owner password.</value>
+  </data>
+  <data name="InvalidFilePathsStatus" xml:space="preserve">
+    <value>Different source and destination files are required.</value>
+  </data>
+    <data name="Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+    <data name="PreferencesSaveFailed" xml:space="preserve">
+        <value>PDFPass could not save the preferences. Check access to the settings file and try again.</value>
+    </data>
+    <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
+        <value>PDFPass could not access secure storage for the owner password.</value>
+    </data>
+    <data name="SettingsMigrationPending" xml:space="preserve">
+        <value>PDFPass could not finish migrating the settings. It will try again the next time it starts.</value>
+    </data>
+    <data name="UnknownErrorShort" xml:space="preserve">
+    <value>An unexpected error occurred!</value>
+  </data>
+    <data name="CannotRunCommand" xml:space="preserve">
+    <value>Cannot execute command. Error: </value>
+  </data>
+
+    <!-- Settings form resources -->
+    <data name="ShowLockSuccessDialog" xml:space="preserve">
+        <value>Show confirmation after locking</value>
+    </data>
+    <data name="LockSuccessful" xml:space="preserve">
+        <value>PDF locked successfully.</value>
+    </data>
+    <data name="SettingsTitle" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+    <data name="Copyright" xml:space="preserve">
+      <value>Copyright 2026. Licensed under AGPL.</value>
+    </data>
+    <data name="Confirm" xml:space="preserve">
+    <value>Save</value>
+  </data>
+    <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+    <data name="DialogYes" xml:space="preserve">
+    <value>&amp;Yes</value>
+  </data>
+    <data name="DialogNo" xml:space="preserve">
+    <value>&amp;No</value>
+  </data>
+    <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+    <data name="AfterLocking" xml:space="preserve">
+    <value>After Locking</value>
+  </data>
+    <data name="OutputFilePathAdded" xml:space="preserve">
+    <value>(Output file path will be added as the last parameter)</value>
+  </data>
+    <data name="Parameters" xml:space="preserve">
+    <value>Parameters:</value>
+  </data>
+    <data name="ParametersPlaceholder" xml:space="preserve">
+    <value>(program parameters)</value>
+  </data>
+    <data name="OpenOutputFile" xml:space="preserve">
+    <value>Open output file</value>
+  </data>
+    <data name="OpenFileInExplorer" xml:space="preserve">
+    <value>Show in File Explorer</value>
+  </data>
+    <data name="ClosePDFPass" xml:space="preserve">
+    <value>Close PDFPass when done</value>
+  </data>
+    <data name="RunProgram" xml:space="preserve">
+    <value>Run program:</value>
+  </data>
+    <data name="ProgramPathPlaceholder" xml:space="preserve">
+    <value>(path to program)</value>
+  </data>
+    <data name="LockOptions" xml:space="preserve">
+    <value>Lock Options</value>
+  </data>
+    <data name="SetAutomatically" xml:space="preserve">
+    <value>Set automatically</value>
+  </data>
+    <data name="ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+    <data name="HidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+    <data name="OwnerPassword" xml:space="preserve">
+    <value>Owner password:</value>
+  </data>
+    <data name="PermanentOwnerPassword" xml:space="preserve">
+    <value>(permanent owner password)</value>
+  </data>
+    <data name="PermissionsIgnoredWarning" xml:space="preserve">
+    <value>PDF permissions aren’t guaranteed.</value>
+  </data>
+    <data name="LearnMore" xml:space="preserve">
+    <value>Learn more</value>
+  </data>
+    <data name="AllowPrintingLowRes" xml:space="preserve">
+    <value>Allow printing (low resolution)</value>
+  </data>
+    <data name="AllowPageArrangement" xml:space="preserve">
+    <value>Allow page arrangement</value>
+  </data>
+    <data name="AllowAccessTechnologies" xml:space="preserve">
+    <value>Allow accessibility technologies</value>
+  </data>
+    <data name="AllowFillForm" xml:space="preserve">
+    <value>Allow form filling</value>
+  </data>
+    <data name="AllowAddAnnotations" xml:space="preserve">
+    <value>Allow adding annotations</value>
+  </data>
+    <data name="AllowDocumentModification" xml:space="preserve">
+    <value>Allow document editing</value>
+  </data>
+    <data name="AllowContentCopy" xml:space="preserve">
+    <value>Allow content copying</value>
+  </data>
+    <data name="Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+    <data name="AllowPrintingHighRes" xml:space="preserve">
+    <value>Allow printing (high resolution)</value>
+  </data>
+    <data name="LockMetadata" xml:space="preserve">
+    <value>Lock metadata</value>
+  </data>
+    <data name="Algorithm" xml:space="preserve">
+    <value>Algorithm:</value>
+  </data>
+    <data name="ConfirmPassword" xml:space="preserve">
+    <value>Confirm passwords</value>
+  </data>
+    <data name="ExecutableFiles" xml:space="preserve">
+    <value>Executable files (*.exe, *.bat, *.com)</value>
+  </data>
+    <data name="SupportDeveloper" xml:space="preserve">
+    <value>Support the developer with a small donation! 💳</value>
+  </data>
+    <data name="AES256Recommended" xml:space="preserve">
+    <value>AES-256 (Adobe Reader 8+) [recommended]</value>
+  </data>
+    <data name="AES128" xml:space="preserve">
+    <value>AES-128 (Adobe Reader 7+)</value>
+  </data>
+    <data name="RC4128" xml:space="preserve">
+    <value>RC4-128 (Adobe Reader 6+)</value>
+  </data>
+    <data name="RunFileNotExists" xml:space="preserve">
+    <value>The program file to run does not exist.</value>
+  </data>
+
+    <!-- Input box resources -->
+
+    <!-- Command-line options -->
+    <data name="OwnerPassOption" xml:space="preserve">
+    <value>Specify the owner password</value>
+  </data>
+    <data name="UserPassOption" xml:space="preserve">
+    <value>Specify the user password</value>
+  </data>
+    <data name="InputFileOption" xml:space="preserve">
+    <value>Specify the PDF file to lock</value>
+  </data>
+    <data name="OutputFileOption" xml:space="preserve">
+    <value>Specify the locked output file</value>
+  </data>
+    <data name="RunImmediatelyOption" xml:space="preserve">
+    <value>Lock immediately without clicking the Lock button</value>
+  </data>
+    <data name="CommandLineError" xml:space="preserve">
+    <value>Command line parameter error: </value>
+  </data>
+  <data name="SettingsChanged" xml:space="preserve">
+        <value>Notification of setting changes.</value>
+    </data>
+
+    <!-- File handling -->
+    <data name="Locked" xml:space="preserve">
+    <value>locked</value>
+  </data>
+    <data name="Unlocked" xml:space="preserve">
+    <value>unlocked</value>
+  </data>
+    <data name="FileNotExist" xml:space="preserve">
+      <value>File doesn't exist!</value>
+    </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="UnlockMode" xml:space="preserve">
+    <value>Unlock mode</value>
+  </data>
+  <data name="StandardMode" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="RecoveryMode" xml:space="preserve">
+    <value>Recovery</value>
+  </data>
+  <data name="StandardModeDescription" xml:space="preserve">
+    <value>Requires owner authorization.</value>
+  </data>
+  <data name="RecoveryModeDescription" xml:space="preserve">
+    <value>Removes passwords and restrictions, including owner restrictions.</value>
+  </data>
+  <data name="Recover" xml:space="preserve">
+    <value>Recover</value>
+  </data>
+  <data name="StatusRecovering" xml:space="preserve">
+    <value>Recovering…</value>
+  </data>
+  <data name="StatusReadyOriginalPreserved" xml:space="preserve">
+    <value>Ready · Original file is preserved</value>
+  </data>
+</root>

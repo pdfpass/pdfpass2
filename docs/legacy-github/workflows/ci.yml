@@ -1,0 +1,328 @@
+name: CI
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_call:
+    inputs:
+      release_version:
+        description: "Version selected in the manual Release workflow"
+        required: true
+        type: string
+    outputs:
+      version:
+        description: "AssemblyVersion used for the packaged build"
+        value: ${{ jobs.build.outputs.version }}
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.inputs.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Validate release inputs
+        id: inputs
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.release_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $requiredFiles = @(
+            'global.json'
+            'src\PDFPass\PDFPass.csproj'
+            'src\PDFPass\packages.lock.json'
+            'src\PDFPass\Properties\AssemblyInfo.cs'
+            'src\PDFPass\lock.ico'
+            'src\PDFPass.Cli\PDFPass.Cli.csproj'
+            'src\PDFPass.Cli\packages.lock.json'
+            'src\PDFPass.Core\PDFPass.Core.csproj'
+            'src\PDFPass.Core\packages.lock.json'
+            'src\PDFPass.Infrastructure\PDFPass.Infrastructure.csproj'
+            'src\PDFPass.Infrastructure\packages.lock.json'
+            'src\PDFPass.Presentation\PDFPass.Presentation.csproj'
+            'src\PDFPass.Presentation\packages.lock.json'
+            'tests\PDFPass.Tests\PDFPass.Tests.csproj'
+            'tests\PDFPass.Tests\packages.lock.json'
+            'tests\PDFPass.Core.Tests\PDFPass.Core.Tests.csproj'
+            'tests\PDFPass.Core.Tests\packages.lock.json'
+            'tests\PDFPass.Presentation.Tests\PDFPass.Presentation.Tests.csproj'
+            'tests\PDFPass.Presentation.Tests\packages.lock.json'
+            'pdfpass-inno.iss'
+            'LICENSE'
+            'cmds\register-context-menu.cmd'
+            'cmds\unregister-context-menu.cmd'
+            'cmds\create-desktop-shortcut.cmd'
+          )
+          foreach ($file in $requiredFiles) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0) {
+              throw "Missing or empty release input: $file"
+            }
+          }
+          $assemblyInfoPath = 'src\PDFPass\Properties\AssemblyInfo.cs'
+          $assemblyInfo = Get-Content -LiteralPath $assemblyInfoPath -Raw
+          $versions = [regex]::Matches(
+            $assemblyInfo,
+            '(?m)^\s*\[assembly:\s*AssemblyVersion\("([^"]+)"\)\s*\]\s*$')
+          if ($versions.Count -ne 1) { throw 'Expected exactly one AssemblyVersion in AssemblyInfo.cs.' }
+          $declaredVersion = $versions[0].Groups[1]
+          $version = $declaredVersion.Value
+          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "Malformed AssemblyVersion: $version" }
+          foreach ($component in $version.Split('.')) {
+            $number = 0
+            if (![int]::TryParse($component, [ref]$number) -or $number -gt 65534) {
+              throw "AssemblyVersion component out of range: $component"
+            }
+          }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $version = $env:REQUESTED_VERSION
+            if ($version -cnotmatch '\A[0-9]{4}\.(?:0|[1-9][0-9]?)\.(?:0|[1-9][0-9]?)\z') {
+              throw 'Manual release requires a validated version from the Release workflow.'
+            }
+            # The desktop app and CLI both compile this file from the runner checkout.
+            $assemblyInfo = $assemblyInfo.Remove($declaredVersion.Index, $declaredVersion.Length).Insert($declaredVersion.Index, $version)
+            Set-Content -LiteralPath $assemblyInfoPath -Value $assemblyInfo -NoNewline -Encoding utf8
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            src/PDFPass/packages.lock.json
+            src/PDFPass.Cli/packages.lock.json
+            src/PDFPass.Core/packages.lock.json
+            src/PDFPass.Infrastructure/packages.lock.json
+            src/PDFPass.Presentation/packages.lock.json
+            tests/PDFPass.Tests/packages.lock.json
+            tests/PDFPass.Core.Tests/packages.lock.json
+            tests/PDFPass.Presentation.Tests/packages.lock.json
+      - name: Restore dependencies
+        shell: pwsh
+        run: |
+          dotnet --info
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet --info failed.' }
+          # Keep deployment settings local to each executable so library restores stay RID-neutral.
+          dotnet restore src\PDFPass\PDFPass.csproj --locked-mode -p:PublishWindowsX64=true
+          if ($LASTEXITCODE -ne 0) { throw "Locked GUI restore failed: $LASTEXITCODE" }
+          dotnet restore src\PDFPass.Cli\PDFPass.Cli.csproj --locked-mode -p:PublishWindowsX64=true
+          if ($LASTEXITCODE -ne 0) { throw "Locked CLI restore failed: $LASTEXITCODE" }
+      - name: Publish
+        shell: pwsh
+        run: |
+          dotnet publish src\PDFPass\PDFPass.csproj --no-restore -c Release -p:DebugType=none -p:PublishWindowsX64=true -o bin\Release
+          if ($LASTEXITCODE -ne 0) { throw "GUI publish failed: $LASTEXITCODE" }
+          dotnet publish src\PDFPass.Cli\PDFPass.Cli.csproj --no-restore -c Release -p:DebugType=none -p:PublishWindowsX64=true -o bin\Release\cli
+          if ($LASTEXITCODE -ne 0) { throw "CLI publish failed: $LASTEXITCODE" }
+      - name: Validate published executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = [version]($env:RELEASE_VERSION + $(if ($env:RELEASE_VERSION.Split('.').Count -eq 3) { '.0' }))
+          $dll = 'src\PDFPass\obj\Release\net10.0-windows\win-x64\PDFPass.dll'
+          $exe = 'bin\Release\PDFPass.exe'
+          foreach ($file in @($dll, $exe)) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0) {
+              throw "Missing or empty build output: $file"
+            }
+          }
+          $actual = [System.Reflection.AssemblyName]::GetAssemblyName((Resolve-Path -LiteralPath $dll)).Version
+          if ($actual -ne $expected) { throw "Managed assembly version $actual does not match $expected." }
+          $fileVersion = (Get-Item -LiteralPath $exe).VersionInfo
+          $actualFileVersion = [version]::new($fileVersion.FileMajorPart, $fileVersion.FileMinorPart, $fileVersion.FileBuildPart, $fileVersion.FilePrivatePart)
+          if ($actualFileVersion -ne $expected) { throw "Apphost file version $actualFileVersion does not match $expected." }
+          $reader = [System.IO.BinaryReader]::new([System.IO.File]::OpenRead((Resolve-Path -LiteralPath $exe)))
+          try {
+            if ($reader.ReadUInt16() -ne 0x5a4d) { throw 'Apphost has no DOS header.' }
+            $reader.BaseStream.Position = 0x3c
+            $peOffset = $reader.ReadUInt32()
+            if ($peOffset -gt $reader.BaseStream.Length - 6) { throw 'Invalid apphost PE offset.' }
+            $reader.BaseStream.Position = $peOffset
+            if ($reader.ReadUInt32() -ne 0x00004550 -or $reader.ReadUInt16() -ne 0x8664) {
+              throw 'Apphost is not an AMD64 PE executable.'
+            }
+          } finally { $reader.Dispose() }
+      - name: Test the published CLI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PDFPASSC_EXE = (Resolve-Path -LiteralPath 'bin\Release\cli\pdfpassc.exe').Path
+          dotnet restore tests\PDFPass.Tests\PDFPass.Tests.csproj --locked-mode
+          if ($LASTEXITCODE -ne 0) { throw "Locked integration test restore failed: $LASTEXITCODE" }
+          dotnet test tests\PDFPass.Tests\PDFPass.Tests.csproj -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { throw "Published CLI integration tests failed: $LASTEXITCODE" }
+      - name: Test portable presentation workflows
+        shell: pwsh
+        run: |
+          dotnet restore tests\PDFPass.Presentation.Tests\PDFPass.Presentation.Tests.csproj --locked-mode
+          if ($LASTEXITCODE -ne 0) { throw "Locked presentation test restore failed: $LASTEXITCODE" }
+          dotnet test tests\PDFPass.Presentation.Tests\PDFPass.Presentation.Tests.csproj -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { throw "Presentation workflow tests failed: $LASTEXITCODE" }
+      - name: Set up Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $innoVersion = '7.1.1'
+          $innoUrl = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-$innoVersion-x64.exe"
+          $expectedSha256 = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+          $innoInstaller = Join-Path $env:RUNNER_TEMP "innosetup-$innoVersion-x64.exe"
+          Invoke-WebRequest -Uri $innoUrl -OutFile $innoInstaller
+          $actualSha256 = (Get-FileHash -LiteralPath $innoInstaller -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -cne $expectedSha256) {
+            throw "Inno Setup installer SHA-256 mismatch: expected $expectedSha256, got $actualSha256."
+          }
+          $proc = Start-Process -FilePath $innoInstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Inno Setup installation failed: $($proc.ExitCode)" }
+          $compiler = 'C:\Program Files\Inno Setup 7\ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) { throw "Compiler not found: $compiler" }
+          # ISCC.exe file metadata can be 0.0.0.0; query the running compiler instead.
+          $probe = @'
+          #if Ver != EncodeVer(7, 1, 1, 0)
+            #error Unexpected Inno Setup compiler version; expected 7.1.1.
+          #endif
+          #pragma message "Inno Setup compiler version: " + DecodeVer(Ver)
+          [Setup]
+          AppName=PDFPass compiler validation
+          AppVersion=1.0
+          CreateAppDir=no
+          Uninstallable=no
+          Output=no
+          '@
+          $probe | & $compiler '-'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler validation failed at $compiler (exit $LASTEXITCODE)." }
+          Write-Host "Validated Inno Setup $innoVersion at $compiler"
+          "INNO_VERSION=$innoVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Package and validate release assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $portable = 'release-zip\pdfpass-portable'
+          New-Item -ItemType Directory -Force -Path $portable, 'release-inno', 'release-assets' | Out-Null
+          $files = @{
+            'PDFPass.exe' = 'bin\Release\PDFPass.exe'
+            'pdfpassc.exe' = 'bin\Release\cli\pdfpassc.exe'
+            'NotoSans-OFL.txt' = 'bin\Release\NotoSans-OFL.txt'
+            'register-context-menu.cmd' = 'cmds\register-context-menu.cmd'
+            'unregister-context-menu.cmd' = 'cmds\unregister-context-menu.cmd'
+            'create-desktop-shortcut.cmd' = 'cmds\create-desktop-shortcut.cmd'
+          }
+          foreach ($name in $files.Keys) { Copy-Item -LiteralPath $files[$name] -Destination (Join-Path $portable $name) }
+          $zip = 'release-assets\PDFPass-portable.zip'
+          Compress-Archive -Path $portable -DestinationPath $zip
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $zip))
+          try {
+            if ($archive.Entries.Count -ne $files.Count) { throw 'ZIP has an unexpected number of entries.' }
+            $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            foreach ($entry in $archive.Entries) {
+              if (!$entry.FullName.StartsWith('pdfpass-portable/', [System.StringComparison]::Ordinal)) { throw "Unexpected ZIP entry: $($entry.FullName)" }
+              $name = $entry.FullName.Substring('pdfpass-portable/'.Length)
+              if ($files.Keys -cnotcontains $name -or !$seen.Add($name) -or $entry.FullName -cne "pdfpass-portable/$name") {
+                throw "Unexpected or duplicate ZIP entry: $($entry.FullName)"
+              }
+              $stream = $entry.Open()
+              try { $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash } finally { $stream.Dispose() }
+              if ($hash -cne (Get-FileHash -LiteralPath $files[$name] -Algorithm SHA256).Hash) { throw "ZIP content mismatch: $name" }
+            }
+          } finally { $archive.Dispose() }
+          & 'C:\Program Files\Inno Setup 7\ISCC.exe' "/DMyAppVersion=$env:RELEASE_VERSION" pdfpass-inno.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
+          $installer = 'release-inno\pdfpass-installer.exe'
+          if (!(Test-Path -LiteralPath $installer -PathType Leaf) -or (Get-Item -LiteralPath $installer).Length -eq 0) { throw 'Missing or empty installer.' }
+          $expected = [version]($env:RELEASE_VERSION + $(if ($env:RELEASE_VERSION.Split('.').Count -eq 3) { '.0' }))
+          $info = (Get-Item -LiteralPath $installer).VersionInfo
+          $actual = [version]::new($info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart, $info.FilePrivatePart)
+          if ($actual -ne $expected) { throw "Installer file version $actual does not match $expected." }
+          Copy-Item -LiteralPath $installer -Destination 'release-assets\PDFPass-installer.exe'
+          $names = @('PDFPass-portable.zip', 'PDFPass-installer.exe')
+          $lines = foreach ($name in $names) {
+            $path = Join-Path 'release-assets' $name
+            if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -eq 0) { throw "Missing or empty asset: $path" }
+            '{0}  {1}' -f (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant(), $name
+          }
+          [System.IO.File]::WriteAllLines((Join-Path $PWD 'release-assets\SHA256SUMS.txt'), [string[]]$lines, [System.Text.Encoding]::ASCII)
+      - name: Upload release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-assets
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Summarize validation
+        shell: pwsh
+        run: |
+          $sdk = dotnet --version
+          if ($LASTEXITCODE -ne 0) { throw 'Could not determine SDK version.' }
+          @"
+          ### Package validation
+          - Commit: ``$env:GITHUB_SHA``
+          - Version: ``$env:RELEASE_VERSION``
+          - SDK: ``$sdk``; RID: ``win-x64``; Inno Setup: ``$env:INNO_VERSION``
+          - Managed assembly, AMD64 apphost, installer, ZIP entries and hashes validated.
+          - CLI integration tests passed against the published ``pdfpassc.exe``.
+          - Artifact: ``release-assets`` (this run, retained 14 days).
+          - Release publication is decoupled and triggered manually via the Release workflow on ``master``.
+          "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+  portable-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            src/PDFPass.Core/packages.lock.json
+            src/PDFPass.Infrastructure/packages.lock.json
+            src/PDFPass.Presentation/packages.lock.json
+            tests/PDFPass.Core.Tests/packages.lock.json
+            tests/PDFPass.Presentation.Tests/packages.lock.json
+      - name: Restore Core test dependencies
+        run: dotnet restore tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj --locked-mode
+      - name: Restore Presentation test dependencies
+        run: dotnet restore tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj --locked-mode
+      - name: Test portable Core behavior
+        run: dotnet test tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj -c Release --no-restore
+      - name: Test portable presentation workflows
+        run: dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-restore
+      - name: Test Linux Secret Service credentials
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dbus-daemon gnome-keyring libglib2.0-bin
+          dotnet restore tests/PDFPass.Credentials.NativeTests/PDFPass.Credentials.NativeTests.csproj --locked-mode
+          dotnet build tests/PDFPass.Credentials.NativeTests/PDFPass.Credentials.NativeTests.csproj -c Release --no-restore
+          bash tests/PDFPass.Credentials.NativeTests/linux.sh
+      - name: Test macOS Keychain credentials
+        if: runner.os == 'macOS' && inputs.release_version == ''
+        shell: bash
+        run: |
+          dotnet restore tests/PDFPass.Credentials.NativeTests/PDFPass.Credentials.NativeTests.csproj --locked-mode
+          dotnet build tests/PDFPass.Credentials.NativeTests/PDFPass.Credentials.NativeTests.csproj -c Release --no-restore
+          bash tests/PDFPass.Credentials.NativeTests/macos.sh

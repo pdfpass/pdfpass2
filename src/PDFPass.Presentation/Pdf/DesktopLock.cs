@@ -1,0 +1,28 @@
+﻿using iText.Kernel.Pdf;
+using PDFPass.Preferences;
+
+namespace PDFPass.Pdf;
+
+internal static class DesktopLock
+{
+    internal static PdfLockOptions GetOptions(SettingsState settings)
+    {
+        var lockFlags = (int)settings.lock_algorithm;
+        if (!settings.lock_metadata)
+        {
+            lockFlags |= EncryptionConstants.DO_NOT_ENCRYPT_METADATA;
+        }
+
+        var documentOptions = 0;
+        if (settings.allow_printing) documentOptions |= EncryptionConstants.ALLOW_PRINTING;
+        if (settings.allow_degraded_printing) documentOptions |= EncryptionConstants.ALLOW_DEGRADED_PRINTING;
+        if (settings.allow_modifying) documentOptions |= EncryptionConstants.ALLOW_MODIFY_CONTENTS;
+        if (settings.allow_modifying_annotations) documentOptions |= EncryptionConstants.ALLOW_MODIFY_ANNOTATIONS;
+        if (settings.allow_copying) documentOptions |= EncryptionConstants.ALLOW_COPY;
+        if (settings.allow_form_fill) documentOptions |= EncryptionConstants.ALLOW_FILL_IN;
+        if (settings.allow_assembly) documentOptions |= EncryptionConstants.ALLOW_ASSEMBLY;
+        if (settings.allow_screenreaders) documentOptions |= EncryptionConstants.ALLOW_SCREENREADERS;
+
+        return new PdfLockOptions(documentOptions, lockFlags);
+    }
+}

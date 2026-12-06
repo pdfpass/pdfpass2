@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
+        <xsd:element name="root" msdata:IsDataSet="true">
+            <xsd:complexType>
+                <xsd:choice maxOccurs="unbounded">
+                    <xsd:element name="metadata">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" use="required" type="xsd:string"/>
+                            <xsd:attribute name="type" type="xsd:string"/>
+                            <xsd:attribute name="mimetype" type="xsd:string"/>
+                            <xsd:attribute ref="xml:space"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="assembly">
+                        <xsd:complexType>
+                            <xsd:attribute name="alias" type="xsd:string"/>
+                            <xsd:attribute name="name" type="xsd:string"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="data">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1"/>
+                            <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3"/>
+                            <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4"/>
+                            <xsd:attribute ref="xml:space"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="resheader">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" type="xsd:string" use="required"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                </xsd:choice>
+            </xsd:complexType>
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+
+    <!-- Main form resources -->
+    <data name="ClipboardValuePrefix" xml:space="preserve">
+  <value>Hodnota: '</value>
+</data>
+    <data name="ApplicationTitle" xml:space="preserve">
+    <value>PDFPass -  Nástroj  s otvoreným kódom pre správu PDF hesiel</value>
+  </data>
+    <data name="InputFile" xml:space="preserve">
+    <value>Vstupný súbor</value>
+  </data>
+    <data name="SelectFileToLock" xml:space="preserve">
+    <value>Vyberte súbor na uzamknutie:</value>
+  </data>
+    <data name="SelectFileToUnlock" xml:space="preserve">
+    <value>Vyberte súbor na odomknutie:</value>
+  </data>
+    <data name="OutputFile" xml:space="preserve">
+    <value>Výstupný súbor</value>
+  </data>
+    <data name="SelectPathForLockedFile" xml:space="preserve">
+    <value>Vyberte umiestnenie uzamknutého súboru:</value>
+  </data>
+    <data name="SelectPathForUnlockedFile" xml:space="preserve">
+    <value>Vyberte umiestnenie odomknutého súboru:</value>
+  </data>
+    <data name="Passwords" xml:space="preserve">
+    <value>Heslá</value>
+  </data>
+    <data name="CopiedToClipboard" xml:space="preserve">
+    <value>Skopírované do schránky.</value>
+  </data>
+    <data name="UserPassword" xml:space="preserve">
+    <value>Heslo používateľa</value>
+  </data>
+    <data name="DefaultPassword" xml:space="preserve">
+    <value>Predvolené</value>
+  </data>
+    <data name="ClearPassword" xml:space="preserve">
+    <value>Vymazať</value>
+  </data>
+    <data name="Generate" xml:space="preserve">
+    <value>Generovať</value>
+  </data>
+    <data name="EnterPassword" xml:space="preserve">
+    <value>(zadať heslo)</value>
+  </data>
+    <data name="EnterUserPassword" xml:space="preserve">
+    <value>(zadať heslo používateľa)</value>
+  </data>
+    <data name="EnterOwnerPassword" xml:space="preserve">
+    <value>(zadať heslo vlastníka)</value>
+  </data>
+    <data name="PasswordLengthWarning" xml:space="preserve">
+    <value>Heslá dlhšie ako 32 znakov budú skrátené podľa špecifikácie PDF.</value>
+  </data>
+    <data name="Paste" xml:space="preserve">
+    <value>Prilepiť</value>
+  </data>
+    <data name="Copy" xml:space="preserve">
+    <value>Kopírovať</value>
+  </data>
+    <data name="Unlock" xml:space="preserve">
+    <value>Odomknúť</value>
+  </data>
+    <data name="Lock" xml:space="preserve">
+    <value>Uzamknúť</value>
+  </data>
+    <data name="Close" xml:space="preserve">
+    <value>Zatvoriť</value>
+  </data>
+    <data name="PDFFiles" xml:space="preserve">
+    <value>PDF súbory</value>
+  </data>
+    <data name="AllFiles" xml:space="preserve">
+    <value>Všetky súbory</value>
+  </data>
+    <data name="Settings" xml:space="preserve">
+    <value>Nastavenia</value>
+  </data>
+    <data name="Version" xml:space="preserve">
+    <value>Verzia: </value>
+  </data>
+    <data name="Watermark" xml:space="preserve">
+    <value>Vodotlač</value>
+  </data>
+    <data name="Text" xml:space="preserve">
+    <value>Text:</value>
+  </data>
+    <data name="UseWatermark" xml:space="preserve">
+    <value>Použiť vodotlač 💧</value>
+  </data>
+    <data name="WatermarkOpacity" xml:space="preserve">
+    <value>Krytie vodotlače (%)</value>
+  </data>
+    <data name="Opacity" xml:space="preserve">
+    <value>Nepriehľadnosť</value>
+  </data>
+    <data name="Sample" xml:space="preserve">
+    <value>VZOR</value>
+  </data>
+    <data name="WCopy" xml:space="preserve">
+    <value>KÓPIA</value>
+  </data>
+    <data name="Confidential" xml:space="preserve">
+    <value>DÔVERNÉ</value>
+  </data>
+    <data name="Draft" xml:space="preserve">
+    <value>NÁVRH</value>
+  </data>
+
+    <data name="StatusReady" xml:space="preserve">
+        <value>Pripravené</value>
+    </data>
+    <data name="StatusLocking" xml:space="preserve">
+        <value>Uzamyká sa…</value>
+    </data>
+    <data name="StatusUnlocking" xml:space="preserve">
+        <value>Odomyká sa…</value>
+    </data>
+    <data name="StatusCompleted" xml:space="preserve">
+        <value>Operácia bola dokončená.</value>
+    </data>
+
+    <!-- Error messages -->
+    <data name="FileNotPdfOrDamaged" xml:space="preserve">
+    <value>Súbor nie je typu PDF alebo je poškodený!</value>
+  </data>
+    <data name="ErrorTitle" xml:space="preserve">
+    <value>Chyba</value>
+  </data>
+    <data name="SourceAndDestinationSame" xml:space="preserve">
+    <value>Zdrojový a výstupný súbor nemôžu byť rovnaké alebo prázdne.</value>
+  </data>
+    <data name="SourceDestinationError" xml:space="preserve">
+    <value>Chybný zdroj/výstup</value>
+  </data>
+    <data name="SourceFileDoesNotExist" xml:space="preserve">
+    <value>Zdrojový súbor neexistuje.</value>
+  </data>
+    <data name="ConfirmOverwriteFile" xml:space="preserve">
+    <value>Výstupný súbor už existuje. Nahradením prepíšete existujúci súbor.</value>
+  </data>
+ <data name="DialogCancel" xml:space="preserve">
+   <value>&amp;Zrušiť</value>
+ </data>
+ <data name="DialogReplace" xml:space="preserve">
+   <value>&amp;Nahradiť</value>
+ </data>
+    <data name="OverwriteFile" xml:space="preserve">
+    <value>Prepísať súbor?</value>
+  </data>
+    <data name="NoPasswordEntered" xml:space="preserve">
+    <value>Nebolo zadané žiadne heslo! (potrebné minimálne 1)</value>
+  </data>
+    <data name="NoReadingPasswordWarning" xml:space="preserve">
+    <value>Heslo používateľa nebolo zadané. Pokračovať?</value>
+  </data>
+    <data name="MatchingPasswordsWarning" xml:space="preserve">
+    <value>Heslo používateľa a heslo vlastníka sú rovnaké. Každý, kto pozná toto heslo, môže otvoriť PDF s plnými oprávneniami. Napriek tomu uzamknúť?</value>
+  </data>
+    <data name="Warning" xml:space="preserve">
+    <value>Upozornenie</value>
+  </data>
+    <data name="ConfirmReadingPassword" xml:space="preserve">
+    <value>Znova zadajte heslo používateľa.</value>
+  </data>
+    <data name="ConfirmReadingPasswordTitle" xml:space="preserve">
+    <value>Potvrdenie hesla používateľa</value>
+  </data>
+    <data name="PasswordsMismatch" xml:space="preserve">
+    <value>Heslá sa nezhodujú. Zopakujte.</value>
+  </data>
+    <data name="OwnerPasswordSetConfirm" xml:space="preserve">
+    <value>Znova zadajte heslo vlastníka.</value>
+  </data>
+    <data name="ConfirmOwnerPasswordTitle" xml:space="preserve">
+    <value>Potvrdenie hesla vlastníka</value>
+  </data>
+    <data name="OwnerPasswordMismatch" xml:space="preserve">
+    <value>Heslo vlastníka nie je rovnaké. Prosím, zopakujte.</value>
+  </data>
+    <data name="UnknownError" xml:space="preserve">
+    <value>Neznáma chyba počas spracovania súboru: </value>
+  </data>
+    <data name="IncorrectPassword" xml:space="preserve">
+    <value>Nesprávne heslo. Skúste opäť.</value>
+  </data>
+    <data name="OwnerPasswordRequired" xml:space="preserve">
+    <value>PDF je chránené aj heslom vlastníka. Potrebné zadať toto heslo.</value>
+  </data>
+  <data name="OwnerPasswordRequiredStatus" xml:space="preserve">
+    <value>PDF je chránené aj heslom vlastníka.</value>
+  </data>
+  <data name="InvalidFilePathsStatus" xml:space="preserve">
+    <value>Zadajte rôzne zdrojové a výstupné súbory.</value>
+  </data>
+    <data name="Information" xml:space="preserve">
+    <value>Informácia</value>
+  </data>
+    <data name="PreferencesSaveFailed" xml:space="preserve">
+        <value>PDFPass nemohol uložiť nastavenia. Skontrolujte prístup k súboru nastavení a skúste to znova.</value>
+    </data>
+    <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
+        <value>PDFPass nemohol získať prístup k zabezpečenému úložisku hesla vlastníka.</value>
+    </data>
+    <data name="SettingsMigrationPending" xml:space="preserve">
+        <value>PDFPass nemohol dokončiť prenos nastavení. Skúsi to znova pri ďalšom spustení.</value>
+    </data>
+    <data name="UnknownErrorShort" xml:space="preserve">
+    <value>Neznáma chyba!</value>
+  </data>
+    <data name="CannotRunCommand" xml:space="preserve">
+    <value>Nie je možné spustiť príkaz. Chyba: </value>
+  </data>
+
+    <!-- Settings form resources -->
+    <data name="ShowLockSuccessDialog" xml:space="preserve">
+        <value>Zobraziť potvrdenie o uzamknutí</value>
+    </data>
+    <data name="LockSuccessful" xml:space="preserve">
+        <value>PDF bolo uzamknuté.</value>
+    </data>
+    <data name="SettingsTitle" xml:space="preserve">
+    <value>Nastavenia</value>
+  </data>
+    <data name="Copyright" xml:space="preserve">
+      <value>Copyright 2026. Licencované podľa AGPL.</value>
+    </data>
+    <data name="Confirm" xml:space="preserve">
+    <value>Potvrdiť</value>
+  </data>
+    <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+    <data name="DialogYes" xml:space="preserve">
+    <value>Á&amp;no</value>
+  </data>
+    <data name="DialogNo" xml:space="preserve">
+    <value>Ni&amp;e</value>
+  </data>
+    <data name="Cancel" xml:space="preserve">
+    <value>Stornovať</value>
+  </data>
+    <data name="AfterLocking" xml:space="preserve">
+      <value>Po uzamknutí</value>
+    </data>
+    <data name="OutputFilePathAdded" xml:space="preserve">
+    <value>(Cesta výstupného súboru je pridaná ako posledný parameter)</value>
+  </data>
+    <data name="Parameters" xml:space="preserve">
+    <value>Parametre:</value>
+  </data>
+    <data name="ParametersPlaceholder" xml:space="preserve">
+    <value>(parametre programu)</value>
+  </data>
+    <data name="OpenOutputFile" xml:space="preserve">
+    <value>Otvoriť výstupný súbor</value>
+  </data>
+    <data name="OpenFileInExplorer" xml:space="preserve">
+    <value>Otvoriť súbor v Priekumníkovi</value>
+  </data>
+    <data name="ClosePDFPass" xml:space="preserve">
+    <value>Zatvoriť PDFPass</value>
+  </data>
+    <data name="RunProgram" xml:space="preserve">
+    <value>Spustiť program:</value>
+  </data>
+    <data name="ProgramPathPlaceholder" xml:space="preserve">
+    <value>(cesta k programu)</value>
+  </data>
+    <data name="LockOptions" xml:space="preserve">
+      <value>Možnosti uzamknutia</value>
+    </data>
+    <data name="SetAutomatically" xml:space="preserve">
+    <value>Nastaviť automaticky</value>
+  </data>
+    <data name="ShowPassword" xml:space="preserve">
+    <value>Zobraziť heslo</value>
+  </data>
+    <data name="HidePassword" xml:space="preserve">
+    <value>Skryť heslo</value>
+  </data>
+    <data name="OwnerPassword" xml:space="preserve">
+    <value>Heslo vlastníka:</value>
+  </data>
+    <data name="PermanentOwnerPassword" xml:space="preserve">
+    <value>(trvalé heslo vlastníka)</value>
+  </data>
+    <data name="PermissionsIgnoredWarning" xml:space="preserve">
+    <value>Dodržiavanie oprávnení PDF nie je zaručené.</value>
+  </data>
+    <data name="LearnMore" xml:space="preserve">
+    <value>Viac informácií</value>
+  </data>
+    <data name="AllowPrintingLowRes" xml:space="preserve">
+    <value>Povoliť tlač (nízke rozlíšenie)</value>
+  </data>
+    <data name="AllowPageArrangement" xml:space="preserve">
+    <value>Povoliť usporiadanie stránok</value>
+  </data>
+    <data name="AllowAccessTechnologies" xml:space="preserve">
+    <value>Povoliť asistenčné technológie</value>
+  </data>
+    <data name="AllowFillForm" xml:space="preserve">
+    <value>Povoliť vyplniť formulár</value>
+  </data>
+    <data name="AllowAddAnnotations" xml:space="preserve">
+    <value>Povoliť pridanie anotácií</value>
+  </data>
+    <data name="AllowDocumentModification" xml:space="preserve">
+    <value>Povoliť úpravy dokumentu</value>
+  </data>
+    <data name="AllowContentCopy" xml:space="preserve">
+    <value>Povoliť kopírovanie obsahu</value>
+  </data>
+    <data name="Permissions" xml:space="preserve">
+    <value>Oprávnenia</value>
+  </data>
+    <data name="AllowPrintingHighRes" xml:space="preserve">
+    <value>Povoliť tlač (vysoké rozlíšenie)</value>
+  </data>
+    <data name="LockMetadata" xml:space="preserve">
+    <value>Uzamknúť metadáta</value>
+  </data>
+    <data name="Algorithm" xml:space="preserve">
+    <value>Algoritmus:</value>
+  </data>
+    <data name="ConfirmPassword" xml:space="preserve">
+    <value>Potvrdiť heslo</value>
+  </data>
+    <data name="ExecutableFiles" xml:space="preserve">
+    <value>Spustiteľné súbory (*.exe, *.bat, *.com)</value>
+  </data>
+    <data name="SupportDeveloper" xml:space="preserve">
+    <value>Autora môžete dobrovoľne podporiť malou sumou! 💳</value>
+  </data>
+    <data name="AES256Recommended" xml:space="preserve">
+    <value>AES-256 (Adobe Reader 8+) [odporúčané]</value>
+  </data>
+    <data name="AES128" xml:space="preserve">
+    <value>AES-128 (Adobe Reader 7+)</value>
+  </data>
+    <data name="RC4128" xml:space="preserve">
+    <value>RC4-128 (Adobe Reader 6+)</value>
+  </data>
+    <data name="RunFileNotExists" xml:space="preserve">
+    <value>Súbor pre spustenie neexistuje.</value>
+  </data>
+
+    <!-- Input box resources -->
+
+    <!-- Command-line options -->
+    <data name="OwnerPassOption" xml:space="preserve">
+    <value>Zadajte heslo vlastníka</value>
+  </data>
+    <data name="UserPassOption" xml:space="preserve">
+    <value>Zadajte heslo používateľa</value>
+  </data>
+    <data name="InputFileOption" xml:space="preserve">
+    <value>Uveďte vstupný PDF súbor na uzamknutie</value>
+  </data>
+    <data name="OutputFileOption" xml:space="preserve">
+    <value>Uveďte výstupný uzamknutý súbor</value>
+  </data>
+    <data name="RunImmediatelyOption" xml:space="preserve">
+    <value>Uzamknúť ihneď po spustení bez stlačenia tlačidla Uzamknúť</value>
+  </data>
+    <data name="CommandLineError" xml:space="preserve">
+    <value>Chybné parametre príkazového riadku: </value>
+  </data>
+  <data name="SettingsChanged" xml:space="preserve">
+        <value>Notifikácia zmeny nastavenia.</value>
+    </data>
+
+    <!-- File handling -->
+    <data name="Locked" xml:space="preserve">
+    <value>uzamknutý</value>
+  </data>
+    <data name="Unlocked" xml:space="preserve">
+    <value>odomknutý</value>
+  </data>
+    <data name="FileNotExist" xml:space="preserve">
+      <value>Súbor neexistuje!</value>
+    </data>
+  <data name="Password" xml:space="preserve">
+    <value>Heslo</value>
+  </data>
+  <data name="UnlockMode" xml:space="preserve">
+    <value>Režim odomknutia</value>
+  </data>
+  <data name="StandardMode" xml:space="preserve">
+    <value>Štandardný</value>
+  </data>
+  <data name="RecoveryMode" xml:space="preserve">
+    <value>Obnovenie</value>
+  </data>
+  <data name="StandardModeDescription" xml:space="preserve">
+    <value>Vyžaduje oprávnenie vlastníka.</value>
+  </data>
+  <data name="RecoveryModeDescription" xml:space="preserve">
+    <value>Odstráni heslá a obmedzenia vrátane obmedzení vlastníka.</value>
+  </data>
+  <data name="Recover" xml:space="preserve">
+    <value>Obnoviť</value>
+  </data>
+  <data name="StatusRecovering" xml:space="preserve">
+    <value>Obnovuje sa…</value>
+  </data>
+  <data name="StatusReadyOriginalPreserved" xml:space="preserve">
+    <value>Pripravené · Pôvodný súbor zostane zachovaný</value>
+  </data>
+</root>
