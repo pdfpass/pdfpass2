@@ -6,7 +6,7 @@
 - Bootstrap starts with issue #15, which pins the exact source snapshot. Preserve this destination AGENTS.md during import, including owner changes. Never overwrite it with the source file. Do not start a later issue before its prerequisites are accepted.
 - The architecture, paths and checks below describe the source baseline to be imported; verify them against the actual checkout. Before import, their absence is expected.
 - Preserve the existing WinForms host during coexistence. Introduce Avalonia incrementally through accepted issues. Reuse Core and Presentation; do not duplicate PDF processing or workflow logic. Keep new toolkit and OS-specific integration at host boundaries.
-- The migration debt audit (`P0-P3 - AVALONIA-DEBT.md` after import) is historical. Check the pinned source for completed preparation before proposing new work. It does not prove that the Avalonia host exists or that native checks have passed.
+- Check the pinned source implementation before proposing new work. Verify the actual checkout and test evidence rather than assuming preparation is complete.
 - The accepted Windows spike (#19) enables independent Linux (#20), macOS (#21) and minimal host (#22) work. Execute one issue at a time; successful native evidence on all three platforms is required before cross-platform release.
 
 ## GitHub issue execution
