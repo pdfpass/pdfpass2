@@ -1,7 +1,7 @@
-﻿using System.Windows.Forms;
-using PDFPass.Controls;
+using System.Windows.Forms;
+using PDFPass2.Controls;
 
-namespace PDFPass.Main
+namespace PDFPass2.Main
 {
 	partial class FrmMain
 	{

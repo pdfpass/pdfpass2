@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 public sealed class JsonSettingsStore : ISettingsStore
 {
@@ -24,7 +24,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         if (string.IsNullOrEmpty(directory))
             throw new DirectoryNotFoundException("The local application data directory is unavailable.");
 
-        return Path.Combine(directory, "PDFPass");
+        return Path.Combine(directory, "PDFPass2");
     }
 
     public SettingsPreferences ReadPreferences()

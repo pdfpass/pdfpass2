@@ -1,4 +1,4 @@
-﻿namespace PDFPass.Pdf;
+namespace PDFPass2.Pdf;
 
 /// <summary>Local-path PDF operations invoked by the presenter on a worker thread.</summary>
 public interface IPdfOperations

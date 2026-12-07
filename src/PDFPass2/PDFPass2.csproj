@@ -4,10 +4,9 @@
         <DefineConstants>WINDOWS</DefineConstants>
         <TargetOS>windows</TargetOS>
         <OutputType>WinExe</OutputType>
-        <RootNamespace>PDFPass</RootNamespace>
-        <PackageId>PDFPass</PackageId>
-        <AssemblyName>PDFPass</AssemblyName>
-        <AssemblyName Condition="'$(Configuration)' == 'Debug'">PDFPass2</AssemblyName>
+        <RootNamespace>PDFPass2</RootNamespace>
+        <PackageId>PDFPass2</PackageId>
+        <AssemblyName>PDFPass2</AssemblyName>
         <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
         <UseWindowsForms>true</UseWindowsForms>
         <Nullable>enable</Nullable>

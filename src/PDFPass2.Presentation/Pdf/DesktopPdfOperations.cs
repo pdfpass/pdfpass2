@@ -1,6 +1,6 @@
-﻿using System.IO;
+using System.IO;
 
-namespace PDFPass.Pdf;
+namespace PDFPass2.Pdf;
 
 public sealed class DesktopPdfOperations(PdfUtils pdf) : IPdfOperations
 {

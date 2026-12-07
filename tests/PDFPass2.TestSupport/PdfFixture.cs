@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,7 +12,7 @@ using iText.Kernel.Pdf.Canvas.Parser.Data;
 using iText.Kernel.Pdf.Canvas.Parser.Listener;
 using Xunit;
 
-namespace PDFPass.TestSupport;
+namespace PDFPass2.TestSupport;
 
 internal static class PdfFixture
 {

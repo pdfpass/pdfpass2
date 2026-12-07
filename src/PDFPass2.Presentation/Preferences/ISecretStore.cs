@@ -1,6 +1,6 @@
 using System;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 /// <summary>Host-provided secure owner password storage.</summary>
 public interface ISecretStore

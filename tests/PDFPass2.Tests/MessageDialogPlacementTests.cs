@@ -1,8 +1,8 @@
-﻿using System.Drawing;
-using PDFPass.Dialogs;
+using System.Drawing;
+using PDFPass2.Dialogs;
 using Xunit;
 
-namespace PDFPass.Tests;
+namespace PDFPass2.Tests;
 
 public sealed class MessageDialogPlacementTests
 {

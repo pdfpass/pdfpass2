@@ -1,7 +1,7 @@
-﻿using iText.Kernel.Pdf;
-using PDFPass.Preferences;
+using iText.Kernel.Pdf;
+using PDFPass2.Preferences;
 
-namespace PDFPass.Pdf;
+namespace PDFPass2.Pdf;
 
 internal static class DesktopLock
 {

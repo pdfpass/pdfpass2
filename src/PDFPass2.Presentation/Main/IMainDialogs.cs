@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 
-namespace PDFPass.Main;
+namespace PDFPass2.Main;
 
 public interface IMainDialogs
 {

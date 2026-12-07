@@ -1,6 +1,6 @@
-using PDFPass.Controls;
+using PDFPass2.Controls;
 
-namespace PDFPass.Preferences
+namespace PDFPass2.Preferences
 {
 	partial class FrmSettings
 	{

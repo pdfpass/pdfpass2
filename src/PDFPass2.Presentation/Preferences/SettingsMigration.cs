@@ -1,7 +1,7 @@
 using System;
 using System.Text.Json;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 /// <summary>Imports settings and a password from a host's read-only legacy source.</summary>
 public static class SettingsMigration

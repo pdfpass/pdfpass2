@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
-namespace PDFPass.Controls;
+namespace PDFPass2.Controls;
 
 internal sealed class RoundedButton : Button
 {

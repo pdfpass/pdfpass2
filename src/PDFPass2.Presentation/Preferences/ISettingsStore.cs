@@ -1,4 +1,4 @@
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 public interface ISettingsStore
 {

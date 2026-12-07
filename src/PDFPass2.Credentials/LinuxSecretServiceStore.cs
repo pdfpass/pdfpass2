@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Numerics;
 using System.Runtime.Versioning;
@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using Tmds.DBus.Protocol;
 
-namespace PDFPass.Credentials;
+namespace PDFPass2.Credentials;
 
 [SupportedOSPlatform("linux")]
 internal sealed class LinuxSecretServiceStore(string lockPath, string schemaId) : UnixSecretStore(lockPath)

@@ -45,21 +45,21 @@ The production solution also passed locked restore and Release build with no war
 ```powershell
 dotnet restore PDFPass2.sln --locked-mode -m:1
 dotnet build PDFPass2.sln -c Release --no-restore -m:1
-dotnet test tests/PDFPass.Tests/PDFPass.Tests.csproj -c Release --no-build --diag "$env:TEMP/PDFPass.Tests.log"
-dotnet test tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj -c Release --no-build --diag "$env:TEMP/PDFPass.Core.Tests.log"
-dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-build --diag "$env:TEMP/PDFPass.Presentation.Tests.log"
+dotnet test tests/PDFPass2.Tests/PDFPass2.Tests.csproj -c Release --no-build --diag "$env:TEMP/PDFPass2.Tests.log"
+dotnet test tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj -c Release --no-build --diag "$env:TEMP/PDFPass2.Core.Tests.log"
+dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj -c Release --no-build --diag "$env:TEMP/PDFPass2.Presentation.Tests.log"
 ```
 
 The self-contained Windows x64 publication launched in a fresh Windows Sandbox guest (Windows 11 24H2, build 26100.10075, x64). WinApp CLI 0.8.0 deployed and ran the existing publish output with this command from the repository root.
 
 ```powershell
-$spike = 'spikes/PDFPass.Avalonia.Spike/PDFPass.Avalonia.Spike.csproj'
-$publish = (Resolve-Path 'spikes/PDFPass.Avalonia.Spike/bin/Release/net10.0/win-x64/publish').Path
+$spike = 'spikes/PDFPass2.Avalonia.Spike/PDFPass2.Avalonia.Spike.csproj'
+$publish = (Resolve-Path 'spikes/PDFPass2.Avalonia.Spike/bin/Release/net10.0/win-x64/publish').Path
 winapp run $spike -c Release -r win-x64 --no-build --no-restore -p WindowsPackageType=None `
   -p SelfContained=true -p "OutputPath=$publish" -p AppendTargetFrameworkToOutputPath=false `
   -p AppendRuntimeIdentifierToOutputPath=false --on sandbox --detach --json
 ```
 
 - The modal's native owner handle matched the main window. A simulated mouse click on the owner's exposed picker button left the modal in front, with the owner still showing **Waiting for dialog to close.** and **Picker ready.** Clicking **Complete** produced **Dialog completed.** Closing a second modal from its title bar produced **Dialog dismissed.** The accessibility provider still exposed the owner button as enabled during the modal, so the modality check used mouse input and observed the resulting window and status.
-- The picker opened a native Windows dialog (window class `#32770`) owned by the main window. Selecting the deployed `PDFPass.Avalonia.Spike.runtimeconfig.json` returned its full guest `C:\WinApp\deployments\…` path. Reopening and canceling returned **Selection canceled.**
+- The picker opened a native Windows dialog (window class `#32770`) owned by the main window. Selecting the deployed `PDFPass2.Avalonia.Spike.runtimeconfig.json` returned its full guest `C:\WinApp\deployments\…` path. Reopening and canceling returned **Selection canceled.**
 - The spike and fresh Sandbox were left open for manual testing. The initial WinApp attach error occurred in the prior Sandbox, which was closed at the owner's request before this run.

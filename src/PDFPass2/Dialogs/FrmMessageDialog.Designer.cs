@@ -1,4 +1,4 @@
-﻿namespace PDFPass.Dialogs;
+namespace PDFPass2.Dialogs;
 
 partial class FrmMessageDialog
 {

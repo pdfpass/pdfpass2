@@ -4,7 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 
-namespace PDFPass.Avalonia.Spike;
+namespace PDFPass2.Avalonia.Spike;
 
 internal sealed class SpikeWindow : Window
 {

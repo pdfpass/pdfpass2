@@ -1,6 +1,6 @@
 # PDFPass 2
 
-PDFPass 2 continues the original PDFPass desktop app and CLI. Existing commands that use `PDFPass.exe` or `pdfpassc.exe` still work, and the app continues to use your existing preferences and saved owner password.
+PDFPass 2 continues the original PDFPass desktop app (`PDFPass2.exe`) and CLI (`pdfpassc.exe`). Existing CLI commands still work, and PDFPass 2 stores its own preferences and owner password separately from PDFPass 1 (while importing legacy Registry settings from `HKCU\Software\PDFPASS` if present).
 
 Downloads, documentation and support: **[https://pdfpass.app](https://pdfpass.app)**
 
@@ -14,7 +14,7 @@ To use the portable ZIP, extract it to a folder of your choice. Run `register-co
 
 ## Command-line usage
 
-`pdfpassc.exe` is included beside `PDFPass.exe` in the portable ZIP and the installer. Run it from that directory or invoke it by its full path. It runs without opening a window or prompting for input.
+`pdfpassc.exe` is included beside `PDFPass2.exe` in the portable ZIP and the installer. Run it from that directory or invoke it by its full path. It runs without opening a window or prompting for input.
 
 ```powershell
 .\pdfpassc.exe --help
@@ -26,17 +26,17 @@ To use the portable ZIP, extract it to a folder of your choice. Run `register-co
 .\pdfpassc.exe lock -i "Original document.pdf" -o "Locked document.pdf" --user-password "example-user" --owner-password "example-owner" --watermark "Dôverné" --force
 ```
 
-`lock` takes an unlocked input, uses AES-256 for the PDF and its metadata and grants no optional PDF permissions. Supply at least one password. A user password alone also serves as the owner password. An owner password alone lets readers open the PDF without a password, subject to the document's permissions. Standard `unlock` requires the owner password of a locked PDF. `unlock --recovery` uses the PDF's open password to write an unlocked copy. If the PDF opens without a password, omit the password options and leave `PDFPASSC_PASSWORD` unset. `watermark` takes an unlocked input and applies diagonal text to every page.
+`lock` takes an unlocked input, uses AES-256 for the PDF and its metadata and grants no optional PDF permissions. Supply at least one password. A user password alone also serves as the owner password. An owner password alone lets readers open the PDF without a password, subject to the document's permissions. Standard `unlock` requires the owner password of a locked PDF. `unlock --recovery` uses the PDF's open password to write an unlocked copy. If the PDF opens without a password, omit the password options and leave `PDFPASSC_PASSWORD` unset. `watermark` takes an unlocked input and applies diagonal text to every page (`--opacity` sets opacity from `0` to `100`, default `20`, for `watermark` and `lock --watermark`).
 
-Password flags can expose their values in shell history and process listings. You can supply passwords through the following environment variables. An explicit flag takes precedence over its environment variable. Watermark text and passwords for locking and standard unlocking must contain at least one non-whitespace character.
+Password flags can expose their values in shell history and process listings. For automation, prefer piping passwords to the standard-input options (one UTF-8 line per selected password; user first when supplying both to `lock`), or fall back to the environment variables below. Either flag overrides its matching environment variable, and combining a `-stdin` option with its matching value flag is an error. Watermark text and passwords for locking and standard unlocking must contain at least one non-whitespace character.
 
-| Command | Flag | Environment variable |
-| --- | --- | --- |
-| `lock` | `--user-password` | `PDFPASSC_USER_PASSWORD` |
-| `lock` | `--owner-password` | `PDFPASSC_OWNER_PASSWORD` |
-| `unlock` | `--password` | `PDFPASSC_PASSWORD` |
+| Command | Standard-input option | Value flag | Environment variable |
+| --- | --- | --- | --- |
+| `lock` | `--user-password-stdin` | `--user-password` | `PDFPASSC_USER_PASSWORD` |
+| `lock` | `--owner-password-stdin` | `--owner-password` | `PDFPASSC_OWNER_PASSWORD` |
+| `unlock` | `--password-stdin` | `--password` | `PDFPASSC_PASSWORD` |
 
-The output directory must already exist. Use distinct input and output paths. Add `--force` to replace an existing output file. On success the command prints the output path to stdout. Errors go to stderr. Exit codes are `0` for success, help, or version, `2` for invalid arguments, and `1` for PDF, password, or filesystem failures.
+The output directory must already exist. Use distinct input and output paths. Add `--force` to replace an existing output file. On success the command prints the output path to stdout. Errors go to stderr. Exit codes are `0` for success, help, or version, `2` for invalid arguments, and `1` for PDF, password, or filesystem failures. See [CLI-README.md](CLI-README.md) for the full command-line reference.
 
 ## Desktop development
 

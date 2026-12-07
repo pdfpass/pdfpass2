@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Windows.Forms.VisualStyles;
 
-namespace PDFPass.Controls
+namespace PDFPass2.Controls
 {
     internal static class CheckboxColors
     {

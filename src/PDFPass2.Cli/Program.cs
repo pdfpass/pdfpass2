@@ -6,10 +6,10 @@ using System.Text;
 using CommandLine;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Pdf;
-using PDFPass.Infrastructure;
-using PDFPass.Pdf;
+using PDFPass2.Infrastructure;
+using PDFPass2.Pdf;
 
-namespace PDFPass.Cli;
+namespace PDFPass2.Cli;
 
 internal static class Program
 {

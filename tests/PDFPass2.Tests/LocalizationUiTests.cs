@@ -1,18 +1,18 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using PDFPass.Controls;
-using PDFPass.Input;
-using PDFPass.Localization;
-using PDFPass.Main;
-using PDFPass.Preferences;
+using PDFPass2.Controls;
+using PDFPass2.Input;
+using PDFPass2.Localization;
+using PDFPass2.Main;
+using PDFPass2.Preferences;
 using Xunit;
 
-namespace PDFPass.Tests;
+namespace PDFPass2.Tests;
 
 public sealed class LocalizationUiTests : IDisposable
 {

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json.Serialization;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 /// <summary>Ordinary desktop preferences. Credentials belong to ISecretStore.</summary>
 public sealed record SettingsPreferences

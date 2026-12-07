@@ -1,7 +1,7 @@
-﻿using System;
+using System;
 using System.IO;
 
-namespace PDFPass.Pdf;
+namespace PDFPass2.Pdf;
 
 public interface IPdfFileSystem
 {

@@ -1,12 +1,12 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
-using PDFPass.Controls;
-using PDFPass.Resources;
+using PDFPass2.Controls;
+using PDFPass2.Resources;
 
-namespace PDFPass.Dialogs;
+namespace PDFPass2.Dialogs;
 
 internal sealed partial class FrmMessageDialog : Form
 {

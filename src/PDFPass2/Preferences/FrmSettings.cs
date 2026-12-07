@@ -5,12 +5,12 @@ using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
-using PDFPass.Controls;
-using PDFPass.Dialogs;
-using PDFPass.Localization;
-using PDFPass.Main;
+using PDFPass2.Controls;
+using PDFPass2.Dialogs;
+using PDFPass2.Localization;
+using PDFPass2.Main;
 
-namespace PDFPass.Preferences
+namespace PDFPass2.Preferences
 {
     public partial class FrmSettings : Form
     {

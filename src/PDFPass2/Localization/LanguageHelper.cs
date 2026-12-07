@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Forms;
 
-namespace PDFPass.Localization
+namespace PDFPass2.Localization
 {
     public static class LanguageHelper
     {

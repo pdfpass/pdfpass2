@@ -1,14 +1,14 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
 using iText.Kernel.Pdf;
-using PDFPass.Infrastructure;
-using PDFPass.Pdf;
-using PDFPass.TestSupport;
+using PDFPass2.Infrastructure;
+using PDFPass2.Pdf;
+using PDFPass2.TestSupport;
 using Xunit;
 
-namespace PDFPass.Core.Tests;
+namespace PDFPass2.Core.Tests;
 
 public sealed class UnixOutputTests
 {

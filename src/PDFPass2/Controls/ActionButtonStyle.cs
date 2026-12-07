@@ -1,7 +1,7 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Windows.Forms;
 
-namespace PDFPass.Controls;
+namespace PDFPass2.Controls;
 
 internal static class ActionButtonStyle
 {

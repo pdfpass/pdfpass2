@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 internal sealed class LegacyRegistrySettings(string parentPath = "Software", string keyName = "PDFPASS")
 {

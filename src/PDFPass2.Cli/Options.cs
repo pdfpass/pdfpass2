@@ -1,6 +1,6 @@
 using CommandLine;
 
-namespace PDFPass.Cli;
+namespace PDFPass2.Cli;
 
 internal abstract class FileOptions
 {

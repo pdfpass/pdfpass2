@@ -1,13 +1,13 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using PDFPass.Localization;
-using PDFPass.Pdf;
-using PDFPass.Preferences;
-using PDFPass.Resources;
+using PDFPass2.Localization;
+using PDFPass2.Pdf;
+using PDFPass2.Preferences;
+using PDFPass2.Resources;
 using static System.String;
 
-namespace PDFPass.Main
+namespace PDFPass2.Main
 {
     public class MainPresenter
     {

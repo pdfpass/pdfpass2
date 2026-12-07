@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -9,15 +9,15 @@ using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas.Parser;
 using iText.Layout;
 using iText.Layout.Element;
-using PDFPass.Infrastructure;
-using PDFPass.Localization;
-using PDFPass.Main;
-using PDFPass.Pdf;
-using PDFPass.Preferences;
-using PDFPass.Resources;
+using PDFPass2.Infrastructure;
+using PDFPass2.Localization;
+using PDFPass2.Main;
+using PDFPass2.Pdf;
+using PDFPass2.Preferences;
+using PDFPass2.Resources;
 using Xunit;
 
-namespace PDFPass.Presentation.Tests;
+namespace PDFPass2.Presentation.Tests;
 
 public sealed class MainPresenterTests : IDisposable
 {

@@ -17,9 +17,9 @@ Create a `LocalizationService` from the saved language when composing a desktop 
 
 ## Persistence and migration
 
-WinForms stores `settings.json` under `LocalApplicationData/PDFPass`. Its schema uses `schema_version` and a typed `preferences` object with the existing preference names. The JSON file contains ordinary preferences only. The store writes and flushes a temporary file in the same directory, then replaces the destination under a cross-process file lock. Missing, invalid, or inaccessible JSON loads defaults. An explicit save can repair invalid JSON. A file with an unsupported schema version is preserved.
+WinForms stores `settings.json` under `LocalApplicationData/PDFPass2`. Its schema uses `schema_version` and a typed `preferences` object with the existing preference names. The JSON file contains ordinary preferences only. The store writes and flushes a temporary file in the same directory, then replaces the destination under a cross-process file lock. Missing, invalid, or inaccessible JSON loads defaults. An explicit save can repair invalid JSON. A file with an unsupported schema version is preserved.
 
-The `lock_algorithm` and `lock_metadata` properties use the existing `encryption_type` and `encrypt_metadata` keys in JSON and during Registry migration. `PDFPass.Preferences.LockAlgorithm` defines the persisted algorithm values. RC4-128 is 1, AES-128 is 2, and AES-256 is 3.
+The `lock_algorithm` and `lock_metadata` properties use the existing `encryption_type` and `encrypt_metadata` keys in JSON and during Registry migration. `PDFPass2.Preferences.LockAlgorithm` defines the persisted algorithm values. RC4-128 is 1, AES-128 is 2, and AES-256 is 3.
 
 The Windows secret adapter stores the owner password in `owner-password.bin` under the same directory, protected with current-user DPAPI. The adapter serializes password updates independently of preferences. A missing or empty password gets a generated default after migration. If secure storage is unavailable, the host can continue with ordinary preferences and credentials supplied for the current operation.
 
@@ -27,7 +27,7 @@ WinForms checks for the legacy `HKCU\Software\PDFPASS` key only until `settings.
 
 New desktop hosts can compose `SecretStores.ForCurrentUser()` and await `SettingsState.TryLoadOwnerPasswordAsync` and `TrySaveOwnerPasswordAsync` on the UI thread. These methods run the store calls on a worker and preserve the in-memory value if the store is unavailable. The host can still load ordinary settings and accept a password for an individual operation.
 
-On macOS, the adapter uses the default Keychain through Apple's Security.framework. On Linux, the adapter uses the persistent default collection of the session's Secret Service through Tmds.DBus.Protocol and requires an encrypted session. Both use a credential scoped to `com.pdfpass.PDFPass` and an empty per-user lock file to serialize updates across processes. They report a missing, locked, or inaccessible native store without requesting an unlock prompt or writing the password to a file. The JSON format is shared across hosts. Each operating system keeps its credentials in its own native store.
+On macOS, the adapter uses the default Keychain through Apple's Security.framework. On Linux, the adapter uses the persistent default collection of the session's Secret Service through Tmds.DBus.Protocol and requires an encrypted session. Both use a credential scoped to `com.pdfpass.PDFPass2` and an empty per-user lock file to serialize updates across processes. They report a missing, locked, or inaccessible native store without requesting an unlock prompt or writing the password to a file. The JSON format is shared across hosts. Each operating system keeps its credentials in its own native store.
 
 Run the [native credential checks](native-credential-checks.md) on each operating system.
 

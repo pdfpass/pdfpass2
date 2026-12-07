@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
 
-namespace PDFPass.Avalonia.Spike;
+namespace PDFPass2.Avalonia.Spike;
 
 internal static class Program
 {

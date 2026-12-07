@@ -3,7 +3,7 @@ using System.IO;
 using System.Security;
 using System.Security.Cryptography;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 internal static class PersistenceErrors
 {

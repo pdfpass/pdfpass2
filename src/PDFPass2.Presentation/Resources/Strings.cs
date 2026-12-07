@@ -1,6 +1,6 @@
-using PDFPass.Localization;
+using PDFPass2.Localization;
 
-namespace PDFPass.Resources
+namespace PDFPass2.Resources
 {
     /// <summary>
     /// Provides strongly-typed access to localized resources

@@ -1,10 +1,10 @@
 using System;
 using System.IO;
-using PDFPass.Localization;
-using PDFPass.Preferences;
-using PDFPass.Resources;
+using PDFPass2.Localization;
+using PDFPass2.Preferences;
+using PDFPass2.Resources;
 
-namespace PDFPass.Pdf
+namespace PDFPass2.Pdf
 {
     public class PdfFileProcessor
     {

@@ -24,7 +24,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
 Bring the PDFPass 2 main window to the foreground in Sandbox and leave it idle with no dialogs open. The script temporarily enables **Show in File Explorer**, turns off password confirmation, watermarking, and the other after-locking actions, and restores the original checkbox states when it finishes. It replaces the current source, destination, and test password fields; use a disposable PDFPass 2 window.
 
 ```powershell
-& $winapp ui list-windows --on sandbox -a PDFPass
+& $winapp ui list-windows --on sandbox -a PDFPass2
 $pdfPassHwnd = Read-Host 'HWND of the PDFPass 2 main window'
 .\scripts\Invoke-SandboxExplorerSmokeTest.ps1 -PdfPassHwnd $pdfPassHwnd -WinApp $winapp
 ```

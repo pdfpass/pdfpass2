@@ -1,9 +1,9 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using PDFPass.Localization;
+using PDFPass2.Localization;
 
-namespace PDFPass.Input
+namespace PDFPass2.Input
 {
     public partial class FrmInputBox : Form
     {

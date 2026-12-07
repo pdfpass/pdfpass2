@@ -1,15 +1,15 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Pdf;
-using PDFPass.Infrastructure;
-using PDFPass.Pdf;
+using PDFPass2.Infrastructure;
+using PDFPass2.Pdf;
 using Xunit;
-using static PDFPass.TestSupport.PdfFixture;
+using static PDFPass2.TestSupport.PdfFixture;
 
-namespace PDFPass.Core.Tests;
+namespace PDFPass2.Core.Tests;
 
 public sealed class PdfUtilsTests : IDisposable
 {

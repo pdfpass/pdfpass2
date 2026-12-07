@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Threading.Tasks;
-using PDFPass.Localization;
+using PDFPass2.Localization;
 using Xunit;
 
-namespace PDFPass.Presentation.Tests;
+namespace PDFPass2.Presentation.Tests;
 
 public sealed class LocalizationServiceTests
 {

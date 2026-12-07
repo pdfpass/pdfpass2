@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using System.Linq;
-using PDFPass.Pdf;
+using PDFPass2.Pdf;
 using Xunit;
 
-namespace PDFPass.Core.Tests;
+namespace PDFPass2.Core.Tests;
 
 public sealed class PasswordGenerationTests
 {

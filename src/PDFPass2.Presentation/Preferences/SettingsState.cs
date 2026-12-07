@@ -1,9 +1,9 @@
 using System;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
-using PDFPass.Pdf;
+using PDFPass2.Pdf;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 /// <summary>In-memory preferences owned by one desktop host.</summary>
 public sealed class SettingsState

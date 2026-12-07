@@ -1,10 +1,10 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using PDFPass.Main;
+using PDFPass2.Main;
 
-namespace PDFPass.Infrastructure;
+namespace PDFPass2.Infrastructure;
 
 internal sealed class WindowsOutputShell : IOutputShell
 {

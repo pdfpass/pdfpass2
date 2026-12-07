@@ -1,8 +1,8 @@
-﻿using System.IO;
-using PDFPass.Infrastructure;
+using System.IO;
+using PDFPass2.Infrastructure;
 using Xunit;
 
-namespace PDFPass.Core.Tests;
+namespace PDFPass2.Core.Tests;
 
 public sealed class StagedOutputTests
 {

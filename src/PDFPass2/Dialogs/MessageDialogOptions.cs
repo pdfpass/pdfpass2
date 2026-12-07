@@ -1,8 +1,8 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace PDFPass.Dialogs;
+namespace PDFPass2.Dialogs;
 
 internal enum MessageDialogPosition
 {

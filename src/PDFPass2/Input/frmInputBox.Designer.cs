@@ -1,6 +1,6 @@
-﻿using PDFPass.Controls;
+using PDFPass2.Controls;
 
-namespace PDFPass.Input
+namespace PDFPass2.Input
 {
 	partial class FrmInputBox
 	{

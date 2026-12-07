@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 internal static class SettingsFile
 {

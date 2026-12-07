@@ -2,14 +2,14 @@
 using System.Globalization;
 using System.Resources;
 using System.Threading;
-using PDFPass.Resources;
+using PDFPass2.Resources;
 
-namespace PDFPass.Localization;
+namespace PDFPass2.Localization;
 
 /// <summary>Provides RESX lookup and language selection for one desktop host.</summary>
 public sealed class LocalizationService
 {
-    private static readonly ResourceManager Resources = new("PDFPass.Resources.Strings",
+    private static readonly ResourceManager Resources = new("PDFPass2.Resources.Strings",
         typeof(LocalizationService).Assembly);
     private CultureInfo _culture;
 

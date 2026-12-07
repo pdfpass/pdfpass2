@@ -1,14 +1,14 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using PDFPass.Credentials;
-using PDFPass.Preferences;
+using PDFPass2.Credentials;
+using PDFPass2.Preferences;
 
-namespace PDFPass.Credentials.NativeTests;
+namespace PDFPass2.Credentials.NativeTests;
 
 internal static class Program
 {

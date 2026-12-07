@@ -24,7 +24,7 @@ function Invoke-WinApp {
 }
 
 function Get-PdfPassWindows {
-    Invoke-WinApp ui list-windows --on sandbox -a PDFPass --json | ConvertFrom-Json
+    Invoke-WinApp ui list-windows --on sandbox -a PDFPass2 --json | ConvertFrom-Json
 }
 
 function Get-CheckboxState($selector, $hwnd) {

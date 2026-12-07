@@ -4,7 +4,7 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 [SupportedOSPlatform("windows")]
 internal sealed class DpapiSecretStore(string path) : ISecretStore

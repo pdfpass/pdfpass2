@@ -5,10 +5,10 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using PDFPass.Preferences;
+using PDFPass2.Preferences;
 using Xunit;
 
-namespace PDFPass.Presentation.Tests;
+namespace PDFPass2.Presentation.Tests;
 
 public sealed class SettingsPersistenceTests : IDisposable
 {

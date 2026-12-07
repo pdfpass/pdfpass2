@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace PDFPass.Credentials;
+namespace PDFPass2.Credentials;
 
 [SupportedOSPlatform("macos")]
 internal sealed class MacKeychainSecretStore(string lockPath, string service, string? keychainPath = null)

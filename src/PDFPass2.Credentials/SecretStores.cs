@@ -1,13 +1,13 @@
 using System;
 using System.IO;
-using PDFPass.Preferences;
+using PDFPass2.Preferences;
 
-namespace PDFPass.Credentials;
+namespace PDFPass2.Credentials;
 
 /// <summary>Composes the desktop credential store for the current user.</summary>
 public static class SecretStores
 {
-    private const string ServiceId = "com.pdfpass.PDFPass";
+    private const string ServiceId = "com.pdfpass.PDFPass2";
 
     public static ISecretStore ForCurrentUser()
     {

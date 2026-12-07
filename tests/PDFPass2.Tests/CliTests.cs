@@ -12,11 +12,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Pdf;
-using PDFPass.Infrastructure;
+using PDFPass2.Infrastructure;
 using Xunit;
-using static PDFPass.TestSupport.PdfFixture;
+using static PDFPass2.TestSupport.PdfFixture;
 
-namespace PDFPass.Tests;
+namespace PDFPass2.Tests;
 
 public sealed class CliTests : IDisposable
 {

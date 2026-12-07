@@ -1,8 +1,8 @@
 using System;
 using System.Threading.Tasks;
-using PDFPass.Credentials;
+using PDFPass2.Credentials;
 
-namespace PDFPass.Preferences;
+namespace PDFPass2.Preferences;
 
 internal sealed class WindowsSettings(JsonSettingsStore? preferences, ISecretStore? secrets)
 {

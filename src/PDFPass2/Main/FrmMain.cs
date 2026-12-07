@@ -7,16 +7,16 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using PDFPass.Dialogs;
-using PDFPass.Controls;
-using PDFPass.Input;
-using PDFPass.Localization;
-using PDFPass.Preferences;
+using PDFPass2.Dialogs;
+using PDFPass2.Controls;
+using PDFPass2.Input;
+using PDFPass2.Localization;
+using PDFPass2.Preferences;
 using static System.String;
 using Clipboard = System.Windows.Forms.Clipboard;
 using Point = System.Drawing.Point;
 
-namespace PDFPass.Main
+namespace PDFPass2.Main
 {
     public partial class FrmMain : Form, IMainView, IMainDialogs
     {

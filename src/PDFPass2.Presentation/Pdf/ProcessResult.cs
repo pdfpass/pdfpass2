@@ -1,4 +1,4 @@
-namespace PDFPass.Pdf
+namespace PDFPass2.Pdf
 {
     public class ProcessResult
     {

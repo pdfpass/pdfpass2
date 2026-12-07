@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-set "TARGET_PATH=%~dp0PDFPass.exe"
+set "TARGET_PATH=%~dp0PDFPass2.exe"
 set "SHORTCUT_NAME=PDFPass 2"
 set "SHORTCUT_PATH=%USERPROFILE%\Desktop\%SHORTCUT_NAME%.lnk"
 

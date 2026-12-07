@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using Microsoft.Win32.SafeHandles;
-using PDFPass.Pdf;
+using PDFPass2.Pdf;
 
-namespace PDFPass.Infrastructure;
+namespace PDFPass2.Infrastructure;
 
 public sealed class PdfFileSystem : IPdfFileSystem
 {

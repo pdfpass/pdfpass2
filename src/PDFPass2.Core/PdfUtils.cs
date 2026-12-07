@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,7 +9,7 @@ using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas;
 using iText.Kernel.Pdf.Extgstate;
 
-namespace PDFPass.Pdf;
+namespace PDFPass2.Pdf;
 
 public sealed class PdfUtils(IPdfFileSystem fileSystem)
 {

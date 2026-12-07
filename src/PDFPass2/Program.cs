@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
 using CommandLine;
-using PDFPass.Dialogs;
-using PDFPass.Infrastructure;
-using PDFPass.Localization;
-using PDFPass.Main;
-using PDFPass.Pdf;
-using PDFPass.Preferences;
-using PDFPass.Resources;
+using PDFPass2.Dialogs;
+using PDFPass2.Infrastructure;
+using PDFPass2.Localization;
+using PDFPass2.Main;
+using PDFPass2.Pdf;
+using PDFPass2.Preferences;
+using PDFPass2.Resources;
 
-namespace PDFPass
+namespace PDFPass2
 {
     internal static class Program
     {

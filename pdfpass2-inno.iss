@@ -7,12 +7,12 @@
 #endif
 #define MyAppPublisher "PDFPass 2"
 #define MyAppURL "https://github.com/pdfpass/"
-#define MyAppExeName "PDFPass.exe"
+#define MyAppExeName "PDFPass2.exe"
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
-AppId={{AD7A8390-4530-40FA-9F3D-55225C2928BB}
+AppId={{E4B8C912-6F3A-4D7E-9A51-2C8E4B7F103D}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 VersionInfoVersion={#MyAppVersion}
@@ -38,7 +38,7 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 ChangesAssociations=yes
 OutputDir=release-inno
-OutputBaseFilename=pdfpass-installer
+OutputBaseFilename=pdfpass2-installer
 SetupIconFile=src\PDFPass2\lock.ico
 Compression=lzma
 SolidCompression=yes
@@ -72,9 +72,9 @@ Type: files; Name: "{app}\kontextove-menu-odregistruj.cmd"
 Type: files; Name: "{app}\pridaj-odkaz-na-plochu.cmd"
 
 [Files]
-Source: "release-zip\pdfpass-portable\PDFPass.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "release-zip\pdfpass-portable\pdfpassc.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "release-zip\pdfpass-portable\NotoSans-OFL.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release-zip\pdfpass2-portable\PDFPass2.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release-zip\pdfpass2-portable\pdfpassc.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release-zip\pdfpass2-portable\NotoSans-OFL.txt"; DestDir: "{app}"; Flags: ignoreversion
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
@@ -83,9 +83,9 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Registry]
 ; Classic Explorer context menu verb (Windows 10 and Windows 11 "Show more options")
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFPass.PDF"; ValueType: string; ValueName: ""; ValueData: "{cm:OpenInPdfPass}"; Tasks: contextmenu; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFPass.PDF"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: contextmenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFPass.PDF\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" -i ""%1"""; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFPass2.PDF"; ValueType: string; ValueName: ""; ValueData: "{cm:OpenInPdfPass}"; Tasks: contextmenu; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFPass2.PDF"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFPass2.PDF\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" -i ""%1"""; Tasks: contextmenu
 
 ; Windows 11 top-level "Open with" registration
 Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#MyAppName}"; Tasks: contextmenu; Flags: uninsdeletekey
@@ -116,7 +116,8 @@ begin
     try
       Shell := CreateOleObject('WScript.Shell');
       Shortcut := Shell.CreateShortcut(PreviousLink);
-      if (CompareText(Shortcut.TargetPath, ExpandConstant('{app}\{#MyAppExeName}')) = 0) and
+      if ((CompareText(Shortcut.TargetPath, ExpandConstant('{app}\{#MyAppExeName}')) = 0) or
+          (CompareText(Shortcut.TargetPath, ExpandConstant('{app}\PDFPass.exe')) = 0)) and
          (Shortcut.Arguments = '') then
       begin
         Result := DeleteFile(PreviousLink);

@@ -6,10 +6,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-using PDFPass.Preferences;
+using PDFPass2.Preferences;
 using Xunit;
 
-namespace PDFPass.Tests;
+namespace PDFPass2.Tests;
 
 public sealed class OwnerPasswordStoreTests : IDisposable
 {

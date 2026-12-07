@@ -1,13 +1,13 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
-using PDFPass.Preferences;
+using PDFPass2.Preferences;
 
-namespace PDFPass.Credentials;
+namespace PDFPass2.Credentials;
 
 [UnsupportedOSPlatform("windows")]
 internal abstract class UnixSecretStore(string lockPath) : ISecretStore
