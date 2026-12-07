@@ -3,8 +3,8 @@
 Run these commands from the repository root with the SDK pinned in `global.json`. The harness uses a fresh fixture identifier and checks the native store through separate adapter instances and processes. It covers missing credentials, Unicode and empty values, replacement, preservation after a failed callback, and concurrent read-modify-write updates. The failure check verifies that an unavailable or locked store preserves the in-memory password.
 
 ```text
-dotnet restore tests/PDFPass.Credentials.NativeTests/PDFPass.Credentials.NativeTests.csproj --locked-mode
-dotnet build tests/PDFPass.Credentials.NativeTests/PDFPass.Credentials.NativeTests.csproj -c Release --no-restore
+dotnet restore tests/PDFPass2.Credentials.NativeTests/PDFPass2.Credentials.NativeTests.csproj --locked-mode
+dotnet build tests/PDFPass2.Credentials.NativeTests/PDFPass2.Credentials.NativeTests.csproj -c Release --no-restore
 ```
 
 ## Windows DPAPI
@@ -14,7 +14,7 @@ Run with a Windows user profile. The Windows integration suite also tests unchan
 ```powershell
 $fixture = [System.IO.Directory]::CreateTempSubdirectory('pdfpass-native-')
 $id = [guid]::NewGuid().ToString('N')
-$harness = 'tests/PDFPass.Credentials.NativeTests/bin/Release/net10.0/PDFPass.Credentials.NativeTests.dll'
+$harness = 'tests/PDFPass2.Credentials.NativeTests/bin/Release/net10.0/PDFPass2.Credentials.NativeTests.dll'
 dotnet $harness roundtrip $fixture.FullName $id
 if ($LASTEXITCODE -ne 0) { throw 'DPAPI round trip failed.' }
 $blob = Join-Path $fixture.FullName "com.pdfpass.NativeTest.$id.bin"
@@ -29,7 +29,7 @@ $fixture.Delete($true)
 Run under a disposable macOS user or CI runner. The harness opens the specified test keychain directly.
 
 ```bash
-bash tests/PDFPass.Credentials.NativeTests/macos.sh
+bash tests/PDFPass2.Credentials.NativeTests/macos.sh
 ```
 
 ## Linux Secret Service
@@ -39,7 +39,7 @@ The Ubuntu 24.04 CI job runs this check on every Linux matrix run. A provisionin
 ```bash
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends dbus-daemon gnome-keyring libglib2.0-bin
-bash tests/PDFPass.Credentials.NativeTests/linux.sh
+bash tests/PDFPass2.Credentials.NativeTests/linux.sh
 ```
 
 Each run gets private home, configuration, data, and runtime directories and a D-Bus session with service activation disabled. The harness checks failure when the bus address is missing and when a reachable bus has no Secret Service owner. It then uses GNOME Keyring's persistent login collection for round trips and four concurrent updates from separate processes. The script confirms the same collection stays locked during the failure check, then restarts Keyring and verifies the final value from a fresh process. The script stops and reaps Keyring, lets `dbus-run-session` stop the bus, and removes the fixture on exit.

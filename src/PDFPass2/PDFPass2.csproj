@@ -1,0 +1,52 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <DefineConstants>WINDOWS</DefineConstants>
+        <TargetOS>windows</TargetOS>
+        <OutputType>WinExe</OutputType>
+        <RootNamespace>PDFPass</RootNamespace>
+        <PackageId>PDFPass</PackageId>
+        <AssemblyName>PDFPass</AssemblyName>
+        <AssemblyName Condition="'$(Configuration)' == 'Debug'">PDFPass2</AssemblyName>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <UseWindowsForms>true</UseWindowsForms>
+        <Nullable>enable</Nullable>
+        <EnableNETAnalyzers>true</EnableNETAnalyzers>
+        <AnalysisLevel>latest</AnalysisLevel>
+        <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+        <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+        <PublishSingleFile>true</PublishSingleFile>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(PublishWindowsX64)' == 'true'">
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <SelfContained>true</SelfContained>
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    </PropertyGroup>
+    <PropertyGroup>
+        <ApplicationIcon>lock.ico</ApplicationIcon>
+    </PropertyGroup>
+    <PropertyGroup>
+        <SignManifests>false</SignManifests>
+    </PropertyGroup>
+    <PropertyGroup>
+        <ManifestCertificateThumbprint>F6F37A4D0872D6105E6897C593D8B80F65D62538</ManifestCertificateThumbprint>
+        <PlatformTarget>AnyCPU</PlatformTarget>
+    </PropertyGroup>
+    <ItemGroup>
+        <Content Include="lock.ico">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="CommandLineParser" Version="2.9.1"/>
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.4"/>
+        <ProjectReference Include="../PDFPass2.Core/PDFPass2.Core.csproj"/>
+        <ProjectReference Include="../PDFPass2.Credentials/PDFPass2.Credentials.csproj"/>
+        <ProjectReference Include="../PDFPass2.Infrastructure/PDFPass2.Infrastructure.csproj"/>
+        <ProjectReference Include="../PDFPass2.Presentation/PDFPass2.Presentation.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <None Remove="publish-it.cmd"/>
+    </ItemGroup>
+</Project>

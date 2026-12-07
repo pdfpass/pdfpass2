@@ -16,7 +16,7 @@ dotnet restore PDFPass2.sln --locked-mode
 if ($LASTEXITCODE -ne 0) { throw 'Locked restore failed.' }
 dotnet build PDFPass2.sln -c Release --no-restore
 if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
-& $winapp run src/PDFPass/PDFPass.csproj -c Release --no-build --on sandbox --detach
+& $winapp run src/PDFPass2/PDFPass2.csproj -c Release --no-build --on sandbox --detach
 ```
 
 ## Run the automated smoke test

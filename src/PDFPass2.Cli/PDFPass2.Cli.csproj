@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <AssemblyName>pdfpassc</AssemblyName>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <Nullable>enable</Nullable>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+        <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+        <PublishSingleFile>true</PublishSingleFile>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(PublishWindowsX64)' == 'true'">
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <SelfContained>true</SelfContained>
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="../PDFPass2/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs"/>
+        <ProjectReference Include="../PDFPass2.Core/PDFPass2.Core.csproj"/>
+        <ProjectReference Include="../PDFPass2.Infrastructure/PDFPass2.Infrastructure.csproj"/>
+        <PackageReference Include="CommandLineParser" Version="2.9.1"/>
+    </ItemGroup>
+</Project>

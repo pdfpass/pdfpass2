@@ -3,29 +3,29 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 16
 VisualStudioVersion = 16.0.29409.12
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PDFPass", "src\PDFPass\PDFPass.csproj", "{372531A3-1199-4610-AA87-558BB295B3EF}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PDFPass2", "src\PDFPass2\PDFPass2.csproj", "{372531A3-1199-4610-AA87-558BB295B3EF}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Core", "src\PDFPass.Core\PDFPass.Core.csproj", "{DD601C2D-8876-4FC6-94BD-7FBDABAAA4D0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Core", "src\PDFPass2.Core\PDFPass2.Core.csproj", "{DD601C2D-8876-4FC6-94BD-7FBDABAAA4D0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Cli", "src\PDFPass.Cli\PDFPass.Cli.csproj", "{AC48B969-A4B1-4CC3-B1CD-E3E88EC90E4B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Cli", "src\PDFPass2.Cli\PDFPass2.Cli.csproj", "{AC48B969-A4B1-4CC3-B1CD-E3E88EC90E4B}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Tests", "tests\PDFPass.Tests\PDFPass.Tests.csproj", "{A146131F-6789-4E0B-B64F-05F7F82A3A51}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Tests", "tests\PDFPass2.Tests\PDFPass2.Tests.csproj", "{A146131F-6789-4E0B-B64F-05F7F82A3A51}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Presentation", "src\PDFPass.Presentation\PDFPass.Presentation.csproj", "{83D9DFA1-4B48-4E0B-B0D3-1418427BB60A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Presentation", "src\PDFPass2.Presentation\PDFPass2.Presentation.csproj", "{83D9DFA1-4B48-4E0B-B0D3-1418427BB60A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Presentation.Tests", "tests\PDFPass.Presentation.Tests\PDFPass.Presentation.Tests.csproj", "{73DBB0CA-F1C4-4D05-9A64-F4A3097F39ED}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Presentation.Tests", "tests\PDFPass2.Presentation.Tests\PDFPass2.Presentation.Tests.csproj", "{73DBB0CA-F1C4-4D05-9A64-F4A3097F39ED}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Core.Tests", "tests\PDFPass.Core.Tests\PDFPass.Core.Tests.csproj", "{E1AB5064-895D-4989-AE74-A501996F0E3D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Core.Tests", "tests\PDFPass2.Core.Tests\PDFPass2.Core.Tests.csproj", "{E1AB5064-895D-4989-AE74-A501996F0E3D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Infrastructure", "src\PDFPass.Infrastructure\PDFPass.Infrastructure.csproj", "{CDD04763-B0DA-4BA6-9801-9600D3DC0041}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Infrastructure", "src\PDFPass2.Infrastructure\PDFPass2.Infrastructure.csproj", "{CDD04763-B0DA-4BA6-9801-9600D3DC0041}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Credentials", "src\PDFPass.Credentials\PDFPass.Credentials.csproj", "{5EE3AD19-7629-4B55-A83A-4A8DEB90B8C1}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Credentials", "src\PDFPass2.Credentials\PDFPass2.Credentials.csproj", "{5EE3AD19-7629-4B55-A83A-4A8DEB90B8C1}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass.Credentials.NativeTests", "tests\PDFPass.Credentials.NativeTests\PDFPass.Credentials.NativeTests.csproj", "{DE0D30AC-164F-4449-B788-C4537D2A4DD8}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PDFPass2.Credentials.NativeTests", "tests\PDFPass2.Credentials.NativeTests\PDFPass2.Credentials.NativeTests.csproj", "{DE0D30AC-164F-4449-B788-C4537D2A4DD8}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
