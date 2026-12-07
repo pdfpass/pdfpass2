@@ -36,6 +36,16 @@ The spike uses Avalonia's owner-modal task and platform storage provider. It dis
 
 Avalonia lists Windows 11 24H2 (build 26100) as Tier 1. Its Tier 2 table starts at Windows 11 22H2 (build 22621) and Windows 10 22H2 x64 (build 19045). Earlier releases are in commercial-only Tier 3. Microsoft's .NET 10 support matrix also applies and depends on the Windows edition. The legacy installer allows build **14393** (`MinVersion=10.0.14393`). Compatibility at that floor, other Windows builds, and Windows Arm64 remains unverified. [Avalonia supported platforms](https://docs.avaloniaui.net/docs/supported-platforms) · [.NET 10 supported operating systems](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md#windows) · [Legacy installer configuration](../../pdfpass2-inno.iss)
 
+## Linux compatibility
+
+Avalonia 12.2.1 targets X11 by default (running on Wayland desktops via XWayland) with an opt-in native Wayland backend, and lists current glibc-based Ubuntu, Fedora, and Debian releases as Tier 1 alongside Microsoft's .NET 10 Linux support matrix. The portable publication bundles `runtimes/linux-x64/native/libSkiaSharp.so` and `libHarfBuzzSharp.so`. On Ubuntu 24.04 x86_64, runtime dependencies include:
+
+- **X11 and font/image libraries:** `libx11-6`, `libice6`, `libsm6`, `libfontconfig1` (and transitive Skia dependencies `libfreetype6`, `libexpat1`, `zlib1g`, `libbz2-1.0`, `libpng16-16t64`, `libbrotli1`).
+- **Graphics / OpenGL:** `libgl1`, `libegl1`, and Mesa DRI drivers (`libgl1-mesa-dri`, or vendor GPU drivers).
+- **Native file picker and desktop integration:** a D-Bus session bus (`dbus-daemon`), `xdg-desktop-portal`, and a desktop portal backend such as `xdg-desktop-portal-gtk` (`libgtk-3-0t64`).
+
+Non-Ubuntu distributions (Fedora, Debian, musl/Alpine), pure Wayland sessions without XWayland, standalone GNOME/KDE window managers, and Linux Arm64 remain unverified. [.NET 10 supported operating systems](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md#linux)
+
 ## Verification record
 
 On Windows 11 Pro x64 26H2 (build 26300.10075) with SDK 10.0.404, portable locked restore, Release build and portable publish passed. Windows x64 self-contained locked restore and publish passed, and the published native DLLs listed above were present.
@@ -63,3 +73,14 @@ winapp run $spike -c Release -r win-x64 --no-build --no-restore -p WindowsPackag
 - The modal's native owner handle matched the main window. A simulated mouse click on the owner's exposed picker button left the modal in front, with the owner still showing **Waiting for dialog to close.** and **Picker ready.** Clicking **Complete** produced **Dialog completed.** Closing a second modal from its title bar produced **Dialog dismissed.** The accessibility provider still exposed the owner button as enabled during the modal, so the modality check used mouse input and observed the resulting window and status.
 - The picker opened a native Windows dialog (window class `#32770`) owned by the main window. Selecting the deployed `PDFPass2.Avalonia.Spike.runtimeconfig.json` returned its full guest `C:\WinApp\deployments\…` path. Reopening and canceling returned **Selection canceled.**
 - The spike and fresh Sandbox were left open for manual testing. The initial WinApp attach error occurred in the prior Sandbox, which was closed at the owner's request before this run.
+
+### Linux (Issue #20)
+
+Verified at revision `0b74b42` on **Ubuntu 24.04.4 LTS (Noble Numbat) x86_64** under **WSL2 / WSLg 1.0.79** (kernel `6.18.58.1-microsoft-standard-WSL2`, Weston compositor with XWayland `DISPLAY=:0` and Wayland `WAYLAND_DISPLAY=wayland-0`, D-Bus session bus, `xdg-desktop-portal` 1.18.4, `xdg-desktop-portal-gtk` 1.15.1, `libgtk-3-0t64` 3.24.41, `libx11-6` 1.8.7, `libice6` 1.0.10, `libsm6` 1.2.3, `libfontconfig1` 2.15.0, `libgl1` / `libegl1` 1.7.0, `libgl1-mesa-dri` 25.2.8) with .NET SDK **10.0.404**.
+
+- Staged `global.json` and `spikes/PDFPass2.Avalonia.Spike/` from `HEAD` (`0b74b42`) into a clean Linux directory (`/tmp/pdfpass2-linux-spike`) and ran the portable locked restore, Release build, and framework-dependent publish commands above. All three succeeded with 0 warnings and 0 errors, bundling `runtimes/linux-x64/native/libSkiaSharp.so` and `libHarfBuzzSharp.so` with all `ldd` shared library dependencies resolved.
+- Launched `dotnet spikes/PDFPass2.Avalonia.Spike/bin/Release/net10.0/publish/PDFPass2.Avalonia.Spike.dll`. The main window (`"PDFPass 2 Avalonia Spike"`, `560x178`) rendered cleanly via XWayland (`DISPLAY=:0`) with no stdout/stderr output.
+- Clicking **Show owner-modal dialog** opened `"Owner-modal dialog"` (`340x123`) with `WM_TRANSIENT_FOR` set to the main window while the owner displayed **Waiting for dialog to close.** Clicking **Open native file picker** on the owner while the modal was open did not open the picker and left the modal open. Clicking **Complete** closed the modal and produced **Dialog completed.** Reopening the modal and closing it via `WM_DELETE_WINDOW` closed the modal and produced **Dialog dismissed.**
+- Clicking **Open native file picker** displayed **Waiting for file selection.** and launched the native `xdg-desktop-portal-gtk` file chooser (as a native Wayland window over D-Bus). Selecting a harmless local file returned its full POSIX path under **Local path:**; canceling returned **Selection canceled.**
+- Closing the main window via `WM_DELETE_WINDOW` exited cleanly with exit code `0` and an empty log.
+- **Limitations:** Verified in a WSL2/WSLg desktop session (Weston + XWayland bridged to Windows) rather than a standalone bare-metal or VM Linux desktop (GNOME/KDE). Native GNOME/KDE window-manager modality, pure Wayland without XWayland, non-Ubuntu distributions, and Linux Arm64 remain unverified.
