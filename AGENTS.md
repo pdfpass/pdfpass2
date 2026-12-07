@@ -17,10 +17,12 @@ PDFPass2.sln
 │   ├── PDFPass2.Presentation/            net10.0          refs: Core — desktop workflows, localization, JSON settings & migration, host interfaces
 │   ├── PDFPass2.Credentials/             net10.0          refs: Presentation — native ISecretStore adapters (Win DPAPI, macOS Keychain, Linux Secret Service)
 │   ├── PDFPass2/                         net10.0-windows  refs: Core, Infrastructure, Presentation, Credentials — WinForms host (PDFPass2.exe)
+│   ├── PDFPass2.Avalonia/                 net10.0          refs: none — Avalonia development host (PDFPass2.Avalonia.exe on Windows)
 │   └── PDFPass2.Cli/                     net10.0          refs: Core, Infrastructure — noninteractive CLI (pdfpassc)
 └── tests/
     ├── PDFPass2.Core.Tests/              net10.0          Core & Infrastructure unit tests (incl. Unix modes)
     ├── PDFPass2.Presentation.Tests/      net10.0          presenter, dialog, localization & JSON persistence tests
+    ├── PDFPass2.Avalonia.Tests/          net10.0          headless Avalonia desktop lifecycle test
     ├── PDFPass2.Tests/                   net10.0-windows  CLI integration, DPAPI/Registry, ACL/EFS & WinForms UI tests
     └── PDFPass2.Credentials.NativeTests/ net10.0          isolated native credential store harness
 
@@ -48,6 +50,8 @@ dotnet restore tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj --locked-mod
 dotnet test tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj -c Release --no-restore
 dotnet restore tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj --locked-mode
 dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj -c Release --no-restore
+dotnet restore tests/PDFPass2.Avalonia.Tests/PDFPass2.Avalonia.Tests.csproj --locked-mode
+dotnet test tests/PDFPass2.Avalonia.Tests/PDFPass2.Avalonia.Tests.csproj -c Release --no-restore
 ```
 
 - **CLI on Linux/macOS** — Pass `-p:UseDefaultPublishRuntimeIdentifier=false` for `--locked-mode` restore/build of `PDFPass2.Cli.csproj` to avoid `NU1004` (its lockfile targets `win-x64` single-file). See [CLI-README.md](CLI-README.md) for smoke commands.
@@ -61,11 +65,15 @@ dotnet build PDFPass2.sln -c Release --no-restore
 dotnet test tests/PDFPass2.Tests/PDFPass2.Tests.csproj -c Release --no-build
 dotnet test tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj -c Release --no-build
 dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj -c Release --no-build
+dotnet test tests/PDFPass2.Avalonia.Tests/PDFPass2.Avalonia.Tests.csproj -c Release --no-build
 ```
 
 Leave `PDFPASSC_EXE` unset to test the source-built CLI; set it to a published `pdfpassc.exe` path to test a published binary.
 
 ### Desktop, Sandbox, and installer checks
+
+- **Avalonia development host** — Run `dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build` on an interactive desktop. Verify the **PDFPass 2 (Avalonia Development)** window appears, then close it and verify the process exits successfully. The lifecycle test uses Avalonia.Headless 12.2.1 with the real desktop lifetime and runs without a native desktop. The separate spike retains the native feasibility checks for Windows, Linux, and macOS.
+  - Issue #22 verification used .NET SDK 10.0.404 on Windows 11 Pro x64 26H2 (build 26300.10075). The headless lifecycle test passed. The Release executable opened its native window on the interactive Windows desktop and exited with code 0 after a standard window close. Native launch of this host on Linux and macOS remains pending.
 
 - **Small desktop change** — On an interactive Windows desktop, launch Release `PDFPass2.exe` detached (`dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build`) and leave it open; skip in headless sessions.
 - **UI / Explorer workflows** — For desktop workflow refactors or when requested, test in Windows Sandbox using the `winapp-sandbox` and `winapp-ui-automation` skills if installed (report blocked checks if unavailable). Follow [docs/explorer-selection-smoke-test.md](docs/explorer-selection-smoke-test.md) for **Show in File Explorer**.

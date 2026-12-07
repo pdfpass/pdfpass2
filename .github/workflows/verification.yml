@@ -32,10 +32,14 @@ jobs:
         run: dotnet restore tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj --locked-mode
       - name: Restore Presentation test dependencies
         run: dotnet restore tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj --locked-mode
+      - name: Restore Avalonia host test dependencies
+        run: dotnet restore tests/PDFPass2.Avalonia.Tests/PDFPass2.Avalonia.Tests.csproj --locked-mode
       - name: Test Core
         run: dotnet test tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj -c Release --no-restore
       - name: Test Presentation
         run: dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj -c Release --no-restore
+      - name: Test Avalonia host lifecycle headlessly
+        run: dotnet test tests/PDFPass2.Avalonia.Tests/PDFPass2.Avalonia.Tests.csproj -c Release --no-restore
       - name: Test Linux Secret Service credentials
         if: runner.os == 'Linux'
         timeout-minutes: 10
