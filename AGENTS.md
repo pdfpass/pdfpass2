@@ -73,10 +73,11 @@ Leave `PDFPASSC_EXE` unset to test the source-built CLI; set it to a published `
 ### Desktop, Sandbox, and installer checks
 
 - **Avalonia development host** — Run `dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build` on an interactive desktop. Verify the **PDFPass 2 (Avalonia Development)** window appears, then close it and verify the process exits successfully. The lifecycle test uses Avalonia.Headless 12.2.1 with the real desktop lifetime and runs without a native desktop. The separate spike retains the native feasibility checks for Windows, Linux, and macOS.
-  - Issue #22 verification used .NET SDK 10.0.404 on Windows 11 Pro x64 26H2 (build 26300.10075). The headless lifecycle test passed. The Release executable opened its native window on the interactive Windows desktop and exited with code 0 after a standard window close. Native launch of this host on Linux and macOS remains pending.
+  - Issue #22 passed the headless lifecycle test and native startup and close on Windows 11 x64 (desktop build 26300.10075 and Sandbox build 26100.10075). The Sandbox run used WinApp CLI 0.8.0 and a self-contained Release build. The title-bar Close button dismissed the window and the guest process exited with code 0. Native launch of this host on Linux and macOS remains pending.
 
 - **Small desktop change** — On an interactive Windows desktop, launch Release `PDFPass2.exe` detached (`dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build`) and leave it open; skip in headless sessions.
 - **UI / Explorer workflows** — For desktop workflow refactors or when requested, test in Windows Sandbox using the `winapp-sandbox` and `winapp-ui-automation` skills if installed (report blocked checks if unavailable). Follow [docs/explorer-selection-smoke-test.md](docs/explorer-selection-smoke-test.md) for **Show in File Explorer**.
+- Use `winapp` from PATH or `.tools/winappcli/winapp.exe` in the `PDFPass2` checkout. If restricted PowerShell denies access to `wsb`, retry with approved unrestricted execution.
 - **Installer** — Update `pdfpass2-inno.iss` and shipped `cmds/*.cmd` scripts (`cmds/en/` is legacy/unshipped); verify registration, shortcuts, upgrade, and uninstall in a disposable Windows VM.
 
 ## Git and releases
