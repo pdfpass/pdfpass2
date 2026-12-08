@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "rider-mcp": {
+      "url": "http://127.0.0.1:64537/stream",
+      "exposure": "direct",
+      "description": "Rider MCP"
+    }
+  }
+}
