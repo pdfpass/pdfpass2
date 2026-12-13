@@ -39,6 +39,9 @@ public sealed class MainWindow : Window
         var notices = CommandRow(
             CommandButton("Preview information", () => dialogs.ShowInfoAsync("This is an information preview.")),
             CommandButton("Preview error", () => dialogs.ShowErrorAsync("This is an error preview.")));
+        var confirmations = CommandRow(
+            CommandButton("Preview warning", () => dialogs.ShowWarningAsync(localization.Strings.NoReadingPasswordWarning)),
+            CommandButton("Preview overwrite", () => dialogs.ConfirmOverwriteAsync()));
 
         Content = new StackPanel
         {
@@ -56,6 +59,7 @@ public sealed class MainWindow : Window
                 Readout(nameof(MainViewModel.IsInputLocked), "Locked: {0}"),
                 Readout(nameof(MainViewModel.OutputFile), "Suggested output (preview): {0}"),
                 notices,
+                confirmations,
                 Readout(nameof(MainViewModel.Status), "{0}")
             }
         };

@@ -21,14 +21,44 @@ internal sealed class MainDialogs(Window owner, IMainView view, LocalizationServ
     {
         view.SetStatus(statusMessage ?? message);
 
-        var ok = new Button
+        var ok = new Button { Content = localization.Strings.DialogOk, IsDefault = true, IsCancel = true };
+        var dialog = CreateDialog(title, message, ok);
+        ok.Click += (_, _) => dialog.Close();
+        dialog.Opened += (_, _) => ok.Focus();
+        return dialog.ShowDialog(owner);
+    }
+
+    public Task<bool> ShowWarningAsync(string message) => ShowConfirmationAsync(message,
+        localization.Strings.DialogYes, localization.Strings.DialogNo);
+
+    public Task<bool> ConfirmOverwriteAsync() => ShowConfirmationAsync(localization.Strings.ConfirmOverwriteFile,
+        localization.Strings.DialogReplace, localization.Strings.DialogCancel);
+
+    private Task<bool> ShowConfirmationAsync(string message, string approveLabel, string declineLabel)
+    {
+        // Shared labels use WinForms mnemonics; Avalonia expects an underscore.
+        var approve = new Button { Content = approveLabel.Replace('&', '_') };
+        var decline = new Button { Content = declineLabel.Replace('&', '_'), IsDefault = true, IsCancel = true };
+        var dialog = CreateDialog(localization.Strings.Warning, message, decline, approve);
+        approve.Click += (_, _) => dialog.Close(true);
+        decline.Click += (_, _) => dialog.Close(false);
+        dialog.Opened += (_, _) => decline.Focus();
+        // Closing without a result also yields false.
+        return dialog.ShowDialog<bool>(owner);
+    }
+
+    private static Window CreateDialog(string title, string message, params Button[] buttons)
+    {
+        var actions = new StackPanel
         {
-            Content = localization.Strings.DialogOk,
-            IsDefault = true,
-            IsCancel = true,
-            HorizontalAlignment = HorizontalAlignment.Right
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8
         };
-        var dialog = new Window
+        foreach (var button in buttons)
+            actions.Children.Add(button);
+
+        return new Window
         {
             Title = title,
             Width = 440,
@@ -47,18 +77,13 @@ internal sealed class MainDialogs(Window owner, IMainView view, LocalizationServ
                         MaxHeight = 280,
                         Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }
                     },
-                    ok
+                    actions
                 }
             }
         };
-        ok.Click += (_, _) => dialog.Close();
-        dialog.Opened += (_, _) => ok.Focus();
-        return dialog.ShowDialog(owner);
     }
 
-    // Not available in the development host; never implicitly approve an action.
-    public Task<bool> ShowWarningAsync(string message) => Task.FromResult(false);
-    public Task<bool> ConfirmOverwriteAsync() => Task.FromResult(false);
+    // Password and settings UI are not available in the development host.
     public Task<string?> PromptForPasswordAsync(string title, string prompt, bool allowPasswordReveal = false) =>
         Task.FromResult<string?>(null);
     public Task ShowSettingsAsync() => throw new NotSupportedException(

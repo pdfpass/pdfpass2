@@ -407,6 +407,12 @@
           "itext.bouncy-castle-adapter": "[9.8.1.1, )"
         }
       },
+      "pdfpass2.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "PDFPass2.Core": "[1.0.0, )"
+        }
+      },
       "pdfpass2.presentation": {
         "type": "Project",
         "dependencies": {

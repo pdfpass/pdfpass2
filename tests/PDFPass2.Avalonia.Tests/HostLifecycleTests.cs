@@ -68,6 +68,7 @@ public sealed class HostLifecycleTests
             {
                 await AssertSampleCommandsAsync(mainWindow, view, timeout.Token);
                 await AssertMessageDialogsAsync(mainWindow, view, timeout.Token);
+                await ConfirmationChecks.RunAsync(mainWindow, timeout.Token);
 
                 view.SetBusy(true);
                 mainWindow.Close();
@@ -99,7 +100,7 @@ public sealed class HostLifecycleTests
         Assert.False(view.LockOnStart);
 
         var buttons = window.GetLogicalDescendants().OfType<Button>().ToArray();
-        Assert.Equal(4, buttons.Length);
+        Assert.Equal(6, buttons.Length);
         var unlocked = Assert.Single(buttons, b => Equals(b.Content, "Inspect unlocked sample"));
         var locked = Assert.Single(buttons, b => Equals(b.Content, "Inspect locked sample"));
         var attemptedReentry = false;

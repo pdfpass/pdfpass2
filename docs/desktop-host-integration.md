@@ -58,9 +58,17 @@ Before enabling production commands, accept WinForms workflow and shortcut parit
 
 ## Avalonia information and error dialogs (#25)
 
-The host implements `IMainDialogs.ShowInfoAsync` and `ShowErrorAsync` as owner-modal notices. As in WinForms, the status is set to `statusMessage ?? message` before the notice opens; the dialog body always shows `message`. The host's shared localization provides the title and OK label. OK, Enter, Escape, and title-bar Close all dismiss the notice and complete the returned task. Safe preview buttons exercise these paths without calling PDF operations. Warning and overwrite confirmations still return false, password prompts return null, and settings remain unavailable.
+The host implements `IMainDialogs.ShowInfoAsync` and `ShowErrorAsync` as owner-modal notices. As in WinForms, the status is set to `statusMessage ?? message` before the notice opens; the dialog body always shows `message`. The host's shared localization provides the title and OK label. OK, Enter, Escape, and title-bar Close all dismiss the notice and complete the returned task. Safe preview buttons exercise these paths without calling PDF operations. Password prompts still return null, and settings remain unavailable.
 
 On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 verified both previews on a self-contained Release build. Each notice had the main window as its owner and displayed the message in both the dialog and the owner's status. Escape dismissed Information; OK dismissed Error. The native owner was disabled while Error was open and re-enabled on dismissal. Closing the main window then stopped the guest app.
+
+## Avalonia warning and overwrite confirmations (#26)
+
+Warnings use localized **Yes** / **No**; overwrite uses the existing **Replace** / **Cancel** labels. Only the affirmative button approves. The negative action has initial focus and is the default, so Enter from initial focus, Escape, and title-bar Close decline. Both confirmation methods await an owner-modal dialog and leave the status unchanged. The preview buttons never operate on real PDFs.
+
+The headless lifecycle test runs the real presenter and PDF adapter against temporary PDFs. It verifies that the presenter stays busy without writing while either dialog is open, that all dismissal paths preserve the destination, and that affirmative completion creates or replaces the output with a locked PDF. The development host still uses its simulated PDF adapter.
+
+On Windows Sandbox, WinApp CLI 0.8.0 verified both owned previews on a self-contained Release build. Each opened with the negative button focused and closed via either button, Enter, Escape, or title-bar Close. The main window ignored a sample-button click during the overwrite prompt and accepted it after dismissal. Closing the main window exited the app without stopping Sandbox.
 
 ## Language switching
 
