@@ -1,110 +1,145 @@
-# Working on PDFPass 2
+# PDFPass 2
 
-## Scope
+## Scope and architecture
 
-- Repository: `pdfpass/pdfpass2`, trunk `main` (continues read-only `pdfpass/PDFPass`, trunk `master`).
-- Preserve the WinForms host during coexistence while introducing Avalonia incrementally; keep toolkit and OS integration at host boundaries.
-- Naming: **PDFPass 2** in user-facing text, `PDFPass2` for product identifiers (`PDFPass2.exe`, `PDFPass2.*` namespaces, settings/credential/installer IDs), `pdfpassc` for the CLI, and read-only `HKCU\Software\PDFPASS` only for legacy migration.
-- Cross-platform release requires verified native desktop evidence on Windows, Linux, and macOS.
+- Work in `pdfpass/pdfpass2` on trunk `main`. Treat `pdfpass/PDFPass` (`master`) as read-only.
+- Preserve WinForms throughout the incremental Avalonia migration.
+- Use **PDFPass 2** in UI and user-facing text, `PDFPass2` for executables, namespaces, settings, credential and installer IDs, and `pdfpassc` for the CLI.
+- Preserve the dependency boundaries and target frameworks in `PDFPass2.sln` and project files unless the approved issue explicitly changes them.
+
+| Component | Responsibility |
+|---|---|
+| Core | PDF operations and filesystem contracts. No OS APIs or UI toolkits. |
+| Infrastructure | OS filesystem operations, staging, permissions and atomic publication. |
+| Presentation | Portable desktop workflows, localization, ordinary settings and host contracts. |
+| Credentials | Native secret-storage adapters. |
+| Desktop hosts | Toolkit-specific UI and OS integration. |
+| CLI | Noninteractive operation independent of desktop workflows. |
+
+Before changing host contracts, threading, persistence, migration or PDF integration, read [desktop host integration](docs/desktop-host-integration.md).
+Use [MainPresenter](src/PDFPass2.Presentation/Main/MainPresenter.cs) and [host lifecycle tests](tests/PDFPass2.Avalonia.Tests/HostLifecycleTests.cs) as implementation references.
+
+## Compatibility and safety
+
+- Preserve original PDFs. Require distinct input and output paths, enforce overwrite authorization at write time and preserve safe staging and publication.
+- Preserve persisted preference names, defaults and numeric `LockAlgorithm` values.
+- Store owner passwords through `ISecretStore`, never in JSON. Never commit or log real passwords, credentials or proprietary PDFs.
+- Limit Registry access to read-only migration from `HKCU\Software\PDFPASS` and Windows shell/installer integration. Deleting legacy values requires explicit owner approval.
+- Track all `packages*.lock.json` files and verify locked restores after dependency changes.
+- Synchronize all `Strings*.resx` files, including invariant `Strings.resx`, with `Strings.cs` and installer translations in `pdfpass2-inno.iss`.
+- Update [CLI-README.md](CLI-README.md), [README.md](README.md) and CLI tests with CLI changes.
 
 ## Issue execution
 
-1. **Preflight.** Verify the checkout, remote destination and repository revision. Before using GitHub CLI, discover and follow the installed skill for account and repository switching; if unavailable, use CLI help and read-only checks. Select the authorized account, verify access and explicitly target `pdfpass/pdfpass2` rather than relying on a default repository. Resolve routine context mismatches using available tools; preserve existing remotes and credentials.
+Execute one issue per implementation request. Read-only analysis, reviews and planning require no implementation confirmation.
 
-2. **Select and authorize.** Execute exactly one issue per execution request. When asked for the next issue, select the lowest-numbered eligible migration issue. Experimental issues require explicit selection. Read the issue, acceptance criteria and comments. Each prerequisite requires recorded owner acceptance of its implementation revision. If no eligible issue is available, or the owner-selected issue is ineligible, report BLOCKED and stop. Verify required capabilities before implementation. Ask "Start to implement #N?" using the selected issue number, and wait for owner confirmation before making implementation changes. Confirmation authorizes the selected issue's implementation, required verification, task-branch commits and pushes, fast-forward integration into `main` for migration issues, and publication of its verification report. Experimental issues remain restricted to their specified branches and delivery rules; never integrate them into `main` under this authorization. Respect issue-specific restrictions. Continue without further routine approval; obtain separate approval for operations outside this scope.
+### 1. Preflight
 
-3. **Implement.** Preserve the existing checkout and tool context. Create additional worktrees only with owner authorization. Implement the selected scope and follow the repository's invariants.
+- Verify checkout, revision, remote destination, authorized GitHub identity and access. Explicitly target `pdfpass/pdfpass2`.
+- Before GitHub CLI operations, discover and follow the installed account/repository switching skill. If absent, use CLI help and read-only checks.
+- Resolve routine context mismatches without changing remotes or credentials. Preserve the existing checkout and tool context. Extra worktrees require owner approval.
+- Inventory staged, unstaged and untracked changes. Preserve unrelated work and its staging state. Never stash, reset, clean or overwrite it. If isolation is unsafe, report BLOCKED in-session and stop.
 
-4. **Verify.** Execute every applicable acceptance check and required build/test command, including applicable native checks under Desktop, Sandbox, and installer checks, without a separate request. Preserve inspectable evidence linked to the tested revision. Account for failed, skipped and unavailable checks individually. Remote CI verification belongs to the reviewer unless the issue or owner explicitly assigns it to the executor. Do not wait for or poll reviewer-owned CI.
+### 2. Select
 
-5. **Deliver and report.** After executor-required checks pass, complete authorized commits, push and fast-forward integration. Verify the resulting remote revision. Report the issue number, implementation revision, changed files, exact verification commands, results, evidence references and unresolved blockers. After an authorized push, include the remote branch, exact pushed commit SHA, CI run URL if available (otherwise the workflow reference), and known CI status. Mark unverified reviewer-owned CI as pending review.
+- **Resume first:** Before new selection, reconcile unfinished confirmed attempts with the owner decision, checkout, remote refs, evidence and issue comments. Resume only missing authorized steps under the same ID without reconfirmation; do not rerun delivered work. If authority, state or request conflicts, report BLOCKED. Otherwise select the lowest-numbered eligible migration issue; experiments require explicit selection.
+- Read criteria, restrictions, comments and evidence. Check claims, assignments and ongoing work before selection and again before editing. Skip issues in progress. Stop and report BLOCKED on a conflicting claim after confirmation.
+- Execution is sequential. Conflict checks do not guarantee exclusivity. If an owner-authorized coordinator is configured, follow its ownership and recovery protocol before editing; block on acquisition failure. Do not provision a coordinator.
+- Require an open issue, resolved blockers and recorded owner acceptance of each prerequisite revision. Verify required capabilities before confirmation.
+- Before confirmation, verify local Git metadata storage and the ability to create, edit and read back an issue comment accessible to the reviewer. Use the issue comment for sanitized, publication-safe text evidence (actual command output and native check records, not summaries alone). For required evidence unsuitable for the public repository, including binary artifacts, verify an owner-authorized reviewer-accessible channel. If required evidence cannot be delivered, report BLOCKED in-session.
+- Apply the latest applicable direct owner instruction or owner decision recorded through an owner-designated channel. Verify its origin, issue and relevant revision. Account identity, executor reports and reviewer recommendations alone cannot authorize changes or acceptance.
+- Exclude accepted work and submissions awaiting acceptance, including integrated changes and reports without status. A later explicit owner request for rework supersedes a prior submission.
+- Retry FAILED or BLOCKED attempts only on explicit owner request after blockers clear. If authority is unclear, a required capability is missing, the selected issue is ineligible or no issue qualifies, report BLOCKED in-session before confirmation and stop.
 
-   - READY FOR REVIEW: all executor-required checks passed and authorized delivery and evidence handoff are complete; reviewer-owned CI may remain pending.
-   - BLOCKED: a prerequisite, capability, executor-required verification or required delivery step is unavailable.
-   - FAILED: implementation or required verification failed, including any known required CI failure.
+### 3. Authorize and implement
 
-   Publish the status and verification report as a comment on the selected GitHub issue under the granted authorization. Verify the posted comment by reading it back. If publication is blocked, return the report in the session and identify the blocker. Include a report for incomplete or failed work as well.
+Ask "Start to implement #N?" with the selected number and wait for owner confirmation. An explicit owner instruction to implement rework or retry that issue counts as confirmation.
 
-6. **Stop.** Interrupt routine execution only for a material blocker or an unresolved owner decision. End the execution request after reporting. The reviewer verifies required CI against the revision submitted for acceptance before recommending acceptance. Owner acceptance and issue closure remain separate decisions.
+- Confirmation covers only that issue's implementation, required verification, task-branch commits and pushes, verification report and migration-only fast-forward integration into `main`.
+- Immediately after confirmation, atomically save and read back a local attempt record under `git rev-parse --git-path pdfpass2/attempts` (outside tracked files). Record unique ID, issue, confirmation provenance, authorized scope/base/branch, phase, evidence locations and known comment/commit/remote identities; checkpoint before and after irreversible steps. Create and read back one issue comment with the attempt ID and IN PROGRESS marker, then update that same comment through final reporting. The confirmation authorizes this record and comment; neither grants authority. Reuse the ID on resume; owner-authorized retries/rework get new IDs. If identity cannot be saved or recovered, block without duplicate publication.
+- Respect issue restrictions. Experiments follow their specified branches and delivery rules. Never integrate them into `main` under this authorization.
+- Use short-lived branches prefixed with `feat-`, `fix-`, `content-`, `docs-` or `chore-`, or the specified experimental branch.
+- Continue without further routine approvals. Interrupt only for a material blocker or unresolved owner decision.
 
+### 4. Verify
 
-## Architecture
+- Before delivery, run all applicable local, native and pre-delivery acceptance checks. Map each criterion to evidence for the tested commit or recorded source tree.
+- Isolate verification from unrelated changes. Compare the tested tree with the delivery candidate. For differences, inspect and record the diff, rerun affected checks and justify retained results. Report BLOCKED if coverage cannot be established.
+- The reviewer owns remote CI unless explicitly assigned to the executor by the owner or authorized issue terms. Never poll or wait for reviewer-owned CI.
+
+### 5. Deliver
+
+- For executor-owned CI, inspect [verification.yml](.github/workflows/verification.yml) before delivery to identify the authorized trigger and applicable workflow or execution deadline. If no trigger is authorized, report BLOCKED before delivery.
+- Before pushing or integrating, update the attempt comment with required sanitized pre-delivery evidence or authorized artifact references; read back and confirm reviewer access. If access fails, block delivery. Add post-delivery evidence as available.
+- After pre-delivery checks pass, inspect the exact proposed commit diff. Commit and push only authorized changes. Omit attribution trailers and generated footers.
+- Before each push or integration, refresh the destination ref (use the authorized base for a new branch). Inspect the entire outgoing commit range and cumulative diff, not just the final commit; every outgoing change must be authorized. Require fast-forward and an unchanged destination at update; block on unrelated changes or divergence. Verify each resulting remote branch, SHA and tree against the verified candidate.
+- For executor-owned CI, verify the triggered run against the delivered SHA.
+- Bound waiting by the applicable deadline. If the run cannot be identified, the result is inaccessible or the deadline expires, report BLOCKED with any run reference. If no limit applies, check once and report unresolved executor-owned CI as BLOCKED. Pending reviewer-owned CI never blocks delivery.
+- A required CI failure means FAILED. Report the delivered SHA and failure. Do not roll back, rewrite history, make follow-up commits, open PRs or trigger additional workflows without separate authorization.
+
+### 6. Report and stop
+
+- Finalize the single attempt comment with the report, including failed or incomplete work, using the verified persisted ID. Record completion after readback. A finalized FAILED or BLOCKED attempt requires owner-authorized retry for further implementation; resume unfinished handoff without repeating work.
+- After interruption or timeout, search all issue comments for the persisted ID before creating or updating. Reuse the matching attempt comment; create only after confirming absence. Reconcile its contents before retrying an edit. If identity or publication remains uncertain, return the report in-session without reposting. Read back and verify issue, attempt ID, revision if any and status.
+- If publication or readback cannot be confirmed, mark handoff incomplete and return the report in-session with the blocker. Include the following in every report.
+
+1. Issue, attempt ID, implementation revision if created, changed files and summary.
+2. Each criterion and required check, exact commands, results, evidence, reasons for failures, skips or missing coverage, and blockers.
+3. For each push, remote branch, exact SHA, CI run URL if available (otherwise workflow reference) and known status. Mark unverified reviewer-owned CI pending review.
+4. Links or retrieval instructions for sanitized evidence through an authorized channel accessible to the reviewer. Local paths alone are insufficient for remote review. Inaccessible required evidence blocks handoff.
+5. One status using the first matching row.
+
+| Status | Condition |
+|---|---|
+| FAILED | Implementation or required verification failed, including any known required CI failure. |
+| BLOCKED | A prerequisite, capability, executor-required check, authorized delivery or required evidence handoff is unavailable or incomplete. |
+| READY FOR REVIEW | Executor-required checks passed and authorized delivery and evidence handoff are complete. Reviewer-owned CI may remain pending. |
+
+Stop after reporting. Never automatically start another issue. Executors cannot approve their own work.
+The independent reviewer checks required CI for the submitted SHA and distinguishes inspected evidence from reported or inaccessible evidence. Resolve required evidence gaps before recommending acceptance.
+Only the owner accepts a revision. Issue closure is a separate decision.
+
+## Verification
+
+Run from the repository root with the SDK pinned in `global.json`. Use [verification.yml](.github/workflows/verification.yml) as the authoritative source for standard CI commands.
+Remote CI cannot replace required local or native checks. Report unavailable required platforms, tools, skills or interactive sessions as BLOCKED.
+
+### Standard checks
+
+- **Portable (Windows, Linux, macOS)** Run the Core, Presentation and Avalonia locked restores and Release tests from `portable-tests`. On Windows use the sequence below instead.
+- **Windows** Run `windows-host` first, then all three portable suites against the Release solution build with `--no-build`.
+- **Presenter iteration** After locked restore, optionally run the command below. This shortcut does not replace required checks.
 
 ```text
-PDFPass2.sln
-├── src/
-│   ├── PDFPass2.Core/                    net10.0          refs: none — PDF operations, watermark font, filesystem contract (no OS APIs)
-│   ├── PDFPass2.Infrastructure/          net10.0          refs: Core — OS filesystem adapter (Win paths/ACL/EFS, Unix modes, atomic staging)
-│   ├── PDFPass2.Presentation/            net10.0          refs: Core — desktop workflows, localization, JSON settings & migration, host interfaces
-│   ├── PDFPass2.Credentials/             net10.0          refs: Presentation — native ISecretStore adapters (Win DPAPI, macOS Keychain, Linux Secret Service)
-│   ├── PDFPass2/                         net10.0-windows  refs: Core, Infrastructure, Presentation, Credentials — WinForms host (PDFPass2.exe)
-│   ├── PDFPass2.Avalonia/                 net10.0          refs: Presentation — Avalonia development host (PDFPass2.Avalonia.exe on Windows)
-│   └── PDFPass2.Cli/                     net10.0          refs: Core, Infrastructure — noninteractive CLI (pdfpassc)
-└── tests/
-    ├── PDFPass2.Core.Tests/              net10.0          Core & Infrastructure unit tests (incl. Unix modes)
-    ├── PDFPass2.Presentation.Tests/      net10.0          presenter, dialog, localization & JSON persistence tests
-    ├── PDFPass2.Avalonia.Tests/          net10.0          Avalonia view adapter & headless lifecycle tests (incl. temporary PDFs via Infrastructure)
-    ├── PDFPass2.Tests/                   net10.0-windows  CLI integration, DPAPI/Registry, ACL/EFS & WinForms UI tests
-    └── PDFPass2.Credentials.NativeTests/ net10.0          isolated native credential store harness
-
-spikes/PDFPass2.Avalonia.Spike/           net10.0          standalone (outside .sln), Avalonia 12.2.1 feasibility spike
+dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~MainPresenterTests --verbosity quiet
 ```
 
-See [docs/desktop-host-integration.md](docs/desktop-host-integration.md) for host contracts, threading, and persistence/migration, and [spikes/PDFPass2.Avalonia.Spike/README.md](spikes/PDFPass2.Avalonia.Spike/README.md) for spike commands.
+### Conditional checks
 
-## Invariants
+- **CLI** Leave `PDFPASSC_EXE` unset for source-built tests. Set it to the published `pdfpassc.exe` path for binary tests.
+  On Linux/macOS, pass `-p:UseDefaultPublishRuntimeIdentifier=false` for CLI locked restore/build to avoid `NU1004`. See [CLI guide](CLI-README.md).
+- **Credentials** For credential storage or migration changes, or when required by the issue or release, follow [native credential checks](docs/native-credential-checks.md) with isolated stores.
+- **Avalonia** For lifecycle changes, build the host in Release first if needed. On an interactive desktop, run `dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build`.
+  Verify startup, window closure and successful exit. Headless checks and simulated previews cannot establish native or production readiness.
+- **WinForms** For small desktop changes on interactive Windows, launch `dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build` detached and leave it open. Skip this convenience launch in headless sessions.
+- **Desktop UI and workflows** Automatically run applicable Windows Sandbox checks. First discover and follow the installed `winapp-sandbox` and `winapp-ui-automation` skills.
+  Use `winapp` from PATH or `.tools/winappcli/winapp.exe` if present. If restricted PowerShell denies access to `wsb`, retry only with approved unrestricted execution.
+- **Explorer** Follow [Explorer selection smoke checks](docs/explorer-selection-smoke-test.md) for affected changes.
+- **Installer and shell registration** Synchronize `pdfpass2-inno.iss` with shipped `cmds/*.cmd`. Exclude legacy, unshipped `cmds/en/`.
+  Verify registration, shortcuts, upgrade and uninstall in a disposable Windows VM.
+- **Standalone spikes** Follow [Avalonia spike instructions](spikes/PDFPass2.Avalonia.Spike/README.md) when applicable. Standard CI excludes standalone spikes and the Windows native DPAPI harness.
 
-- **Lockfiles** — Track all `packages*.lock.json` files and verify `--locked-mode` restores after dependency changes.
-- **Localization** — Keep all `Strings*.resx` files (including the invariant fallback `Strings.resx`), `Strings.cs`, and installer translations in `pdfpass2-inno.iss` in sync.
-- **Persistence & Registry** — Preserve persisted preference names, defaults, and numeric `LockAlgorithm` values. Keep owner passwords behind `ISecretStore` (never in JSON). Limit Registry access to read-only migration (`HKCU\Software\PDFPASS`; never delete legacy values without explicit approval) and Windows shell/installer integration.
-- **CLI & secrets** — Keep `CLI-README.md`, `README.md`, and CLI tests in sync with CLI changes. Never commit or log real passwords, credentials, or proprietary PDFs.
-- **Documentation** — Update `AGENTS.md` in the same change when altering architecture, project boundaries, or verification commands.
+## Git and release governance
 
-## Build and test
+- Obtain separate explicit owner approval for actions outside confirmed issue authorization, including other pushes or merges, PRs, branch deletion, history rewrites, tag or remote changes and release modifications or triggers.
+- Keep production releases, website dispatch and automated agent dispatch inactive until authorized.
+- Cross-platform release requires verified native desktop evidence on Windows, Linux and macOS.
+- Treat [legacy GitHub configuration](docs/legacy-github/README.md) and [walkthrough](docs/walkthrough.md) as read-only historical references.
 
-Use the .NET SDK pinned in `global.json` from the repository root. CI ([.github/workflows/verification.yml](.github/workflows/verification.yml)) runs portable and Windows checks on `main` and PRs, excluding standalone spikes and the Windows DPAPI native harness.
+## Instruction maintenance
 
-### Portable checks (Windows, Linux, macOS)
-
-```text
-dotnet restore tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj --locked-mode
-dotnet test tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj -c Release --no-restore
-dotnet restore tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj --locked-mode
-dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj -c Release --no-restore
-dotnet restore tests/PDFPass2.Avalonia.Tests/PDFPass2.Avalonia.Tests.csproj --locked-mode
-dotnet test tests/PDFPass2.Avalonia.Tests/PDFPass2.Avalonia.Tests.csproj -c Release --no-restore
-```
-
-- **CLI on Linux/macOS** — Pass `-p:UseDefaultPublishRuntimeIdentifier=false` for `--locked-mode` restore/build of `PDFPass2.Cli.csproj` to avoid `NU1004` (its lockfile targets `win-x64` single-file). See [CLI-README.md](CLI-README.md) for smoke commands.
-- **Native credentials** — Follow [docs/native-credential-checks.md](docs/native-credential-checks.md) in isolated stores; report unavailable platforms as blockers.
-
-### Windows checks
-
-```powershell
-dotnet restore PDFPass2.sln --locked-mode
-dotnet build PDFPass2.sln -c Release --no-restore
-dotnet test tests/PDFPass2.Tests/PDFPass2.Tests.csproj -c Release --no-build
-dotnet test tests/PDFPass2.Core.Tests/PDFPass2.Core.Tests.csproj -c Release --no-build
-dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj -c Release --no-build
-dotnet test tests/PDFPass2.Avalonia.Tests/PDFPass2.Avalonia.Tests.csproj -c Release --no-build
-```
-
-Leave `PDFPASSC_EXE` unset to test the source-built CLI; set it to a published `pdfpassc.exe` path to test a published binary.
-
-### Desktop, Sandbox, and installer checks
-
-- **Avalonia development host** — Run `dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build` on an interactive desktop. Verify the **PDFPass 2 (Avalonia Development)** window appears, then close it and verify the process exits successfully. The lifecycle test uses Avalonia.Headless 12.2.1 with the real desktop lifetime and runs without a native desktop. The separate spike retains the native feasibility checks for Windows, Linux, and macOS.
-  - Issue #24 adds a presenter-backed preview for two simulated samples, not real PDF or persistence workflows. See [the development command mapping and production prerequisites](docs/desktop-host-integration.md#avalonia-development-only-commands-24).
-  - Issue #26 adds safe warning and overwrite previews; neither writes PDFs. The headless integration test uses generated temporary PDFs to check approval and cancellation with the real presenter.
-  - Issue #22 passed the headless lifecycle test and native startup and close on Windows 11 x64 (desktop build 26300.10075 and Sandbox build 26100.10075). The Sandbox run used WinApp CLI 0.8.0 and a self-contained Release build. The title-bar Close button dismissed the window and the guest process exited with code 0. Native launch of this host on Linux and macOS remains pending.
-
-- **Small desktop change** — On an interactive Windows desktop, launch Release `PDFPass2.exe` detached (`dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build`) and leave it open; skip in headless sessions.
-- **UI / Explorer workflows** — For desktop UI or workflow changes, or when requested, run applicable native UI checks in Windows Sandbox as part of verification. Discover and follow the installed `winapp-sandbox` and `winapp-ui-automation` skills before Sandbox operations. Respect their lifecycle and safety rules; report required checks as blocked if the necessary skills, tools or desktop session are unavailable. Follow [docs/explorer-selection-smoke-test.md](docs/explorer-selection-smoke-test.md) for **Show in File Explorer**.
-- Use `winapp` from PATH or `.tools/winappcli/winapp.exe` in the `PDFPass2` checkout. If restricted PowerShell denies access to `wsb`, retry with approved unrestricted execution.
-- **Installer** — Update `pdfpass2-inno.iss` and shipped `cmds/*.cmd` scripts (`cmds/en/` is legacy/unshipped); verify registration, shortcuts, upgrade, and uninstall in a disposable Windows VM.
-
-## Git and releases
-
-- `main` is the trunk. Use short-lived task branches (`feat-`, `fix-`, `content-`, `docs-`, `chore-`) and fast-forward to `main` (open a PR only on request). Omit commit attribution trailers and generated footers.
-- Issue confirmation supplies owner approval for the Git operations defined in Issue execution. Obtain separate explicit owner approval for all other pushes or merges, opening PRs, deleting branches, rewriting history, changing tags/remotes, or modifying/triggering releases.
-- Production release publishing, website dispatch, and automated agent dispatch remain inactive until authorized (see [docs/legacy-github/](docs/legacy-github/README.md) and [docs/walkthrough.md](docs/walkthrough.md) as read-only historical references).
+- Update affected instructions and references in the same change as binding architecture, project boundary, execution rule or verification command changes.
+- Verify changed paths and commands against authoritative sources. Replace obsolete rules instead of appending dated exceptions.
+- Keep implementation history, task state and verification evidence in issue records or revision-linked artifacts.
+- Keep specialized guidance in authoritative documentation with explicit pointers.
+- Limit root instructions to 150 lines and 16 KiB across the launch path. Replace or relocate guidance before exceeding either limit.
