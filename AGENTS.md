@@ -9,21 +9,24 @@
 
 ## Issue execution
 
-1. **Select.** Execute exactly one issue per execution request. When asked for the next issue, select the lowest-numbered eligible migration issue. Experimental issues require explicit selection.
+1. **Preflight.** Verify the checkout, remote destination and repository revision. Before using GitHub CLI, discover and follow the installed skill for account and repository switching; if unavailable, use CLI help and read-only checks. Select the authorized account, verify access and explicitly target `pdfpass/pdfpass2` rather than relying on a default repository. Resolve routine context mismatches using available tools; preserve existing remotes and credentials.
 
-2. **Verify eligibility.** Read the issue, acceptance criteria, comments, applicable repository revision and authorization. Each prerequisite requires recorded owner acceptance of its implementation revision. If the selected issue is ineligible, report BLOCKED and stop.
+2. **Select and authorize.** Execute exactly one issue per execution request. When asked for the next issue, select the lowest-numbered eligible migration issue. Experimental issues require explicit selection. Read the issue, acceptance criteria and comments. Each prerequisite requires recorded owner acceptance of its implementation revision. If no eligible issue is available, or the owner-selected issue is ineligible, report BLOCKED and stop. Check required capabilities and authorization for Git operations (see Git and releases) and issue-report publication before implementation. Request any missing approvals together; use granted authority throughout the request without asking again.
 
 3. **Implement.** Preserve the existing checkout and tool context. Create additional worktrees only with owner authorization. Implement the selected scope and follow the repository's invariants.
 
-4. **Verify.** Execute every applicable acceptance check and required build/test command except remote CI verification assigned to the reviewer. Preserve inspectable evidence linked to the tested revision. Account for failed, skipped and unavailable checks individually. Remote CI verification belongs to the reviewer unless the issue or owner explicitly assigns it to the executor. Do not wait for or poll reviewer-owned CI.
+4. **Verify.** Execute every applicable acceptance check and required build/test command, including applicable native checks under Desktop, Sandbox, and installer checks, without a separate request. Preserve inspectable evidence linked to the tested revision. Account for failed, skipped and unavailable checks individually. Remote CI verification belongs to the reviewer unless the issue or owner explicitly assigns it to the executor. Do not wait for or poll reviewer-owned CI.
 
-5. **Report.** Include issue number, implementation revision, changed files, verification commands, results, evidence references and unresolved blockers. After an authorized push, include the remote branch, exact pushed commit SHA, CI run URL if available (otherwise the workflow reference), and known CI status. Mark unverified reviewer-owned CI as pending review.
+5. **Deliver and report.** After executor-required checks pass, complete authorized commits, push and fast-forward integration. Verify the resulting remote revision. Report the issue number, implementation revision, changed files, exact verification commands, results, evidence references and unresolved blockers. After an authorized push, include the remote branch, exact pushed commit SHA, CI run URL if available (otherwise the workflow reference), and known CI status. Mark unverified reviewer-owned CI as pending review.
 
-   - READY FOR REVIEW: all executor-required checks passed and evidence handoff is complete; reviewer-owned CI may remain pending.
-   - BLOCKED: a prerequisite, capability or executor-required verification is unavailable.
+   - READY FOR REVIEW: all executor-required checks passed and authorized delivery and evidence handoff are complete; reviewer-owned CI may remain pending.
+   - BLOCKED: a prerequisite, capability, executor-required verification or required delivery step is unavailable.
    - FAILED: implementation or required verification failed, including any known required CI failure.
 
-6. **Stop.** End the execution request after reporting. The reviewer verifies required CI against the revision submitted for acceptance before recommending acceptance. Owner acceptance and issue closure remain separate decisions.
+   Publish the status and verification report as a comment on the selected GitHub issue under the granted authorization. Verify the posted comment by reading it back. If publication is blocked, return the report in the session and identify the blocker. Include a report for incomplete or failed work as well.
+
+6. **Stop.** Interrupt routine execution only for a material blocker or an unresolved owner decision. End the execution request after reporting. The reviewer verifies required CI against the revision submitted for acceptance before recommending acceptance. Owner acceptance and issue closure remain separate decisions.
+
 
 ## Architecture
 
@@ -96,7 +99,7 @@ Leave `PDFPASSC_EXE` unset to test the source-built CLI; set it to a published `
   - Issue #22 passed the headless lifecycle test and native startup and close on Windows 11 x64 (desktop build 26300.10075 and Sandbox build 26100.10075). The Sandbox run used WinApp CLI 0.8.0 and a self-contained Release build. The title-bar Close button dismissed the window and the guest process exited with code 0. Native launch of this host on Linux and macOS remains pending.
 
 - **Small desktop change** — On an interactive Windows desktop, launch Release `PDFPass2.exe` detached (`dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build`) and leave it open; skip in headless sessions.
-- **UI / Explorer workflows** — For desktop workflow refactors or when requested, test in Windows Sandbox using the `winapp-sandbox` and `winapp-ui-automation` skills if installed (report blocked checks if unavailable). Follow [docs/explorer-selection-smoke-test.md](docs/explorer-selection-smoke-test.md) for **Show in File Explorer**.
+- **UI / Explorer workflows** — For desktop UI or workflow changes, or when requested, run applicable native UI checks in Windows Sandbox as part of verification. Discover and follow the installed `winapp-sandbox` and `winapp-ui-automation` skills before Sandbox operations. Respect their lifecycle and safety rules; report required checks as blocked if the necessary skills, tools or desktop session are unavailable. Follow [docs/explorer-selection-smoke-test.md](docs/explorer-selection-smoke-test.md) for **Show in File Explorer**.
 - Use `winapp` from PATH or `.tools/winappcli/winapp.exe` in the `PDFPass2` checkout. If restricted PowerShell denies access to `wsb`, retry with approved unrestricted execution.
 - **Installer** — Update `pdfpass2-inno.iss` and shipped `cmds/*.cmd` scripts (`cmds/en/` is legacy/unshipped); verify registration, shortcuts, upgrade, and uninstall in a disposable Windows VM.
 
