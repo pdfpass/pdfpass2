@@ -52,9 +52,15 @@ Each window creates its own in-memory `SettingsState` and English `LocalizationS
 
 On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 launched a self-contained Release build. UI Automation verified that the unlocked sample showed `Locked: False` and `sample-locked.pdf`, then the locked sample showed `Locked: True` and `sample-unlocked.pdf`. Title-bar Close dismissed the window, and the guest process was no longer running.
 
-The fake PDF adapter does not read or write files. The dialog substitute reports messages in view state, denies overwrite and warning confirmations, and cancels password prompts. Settings UI, lock/unlock/recovery, native file selection and drop, typed paths, startup inputs, output shell actions, and preference or credential storage are unavailable.
+The fake PDF adapter does not read or write files. Settings UI, lock/unlock/recovery, native file selection and drop, typed paths, startup inputs, output shell actions, and preference or credential storage are unavailable.
 
 Before enabling production commands, accept WinForms workflow and shortcut parity; settle when typed paths are committed, how relative and nonlocal paths are handled, and when generated suggestions can replace user-edited output. Agree on input/output ownership, explicit overwrite and safe publication, and platform-specific output shell policy. Verify preference and migration compatibility and run the existing isolated native credential checks on each supported platform. The fixture preview is not evidence that these production prerequisites are met.
+
+## Avalonia information and error dialogs (#25)
+
+The host implements `IMainDialogs.ShowInfoAsync` and `ShowErrorAsync` as owner-modal notices. As in WinForms, the status is set to `statusMessage ?? message` before the notice opens; the dialog body always shows `message`. The host's shared localization provides the title and OK label. OK, Enter, Escape, and title-bar Close all dismiss the notice and complete the returned task. Safe preview buttons exercise these paths without calling PDF operations. Warning and overwrite confirmations still return false, password prompts return null, and settings remain unavailable.
+
+On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 verified both previews on a self-contained Release build. Each notice had the main window as its owner and displayed the message in both the dialog and the owner's status. Escape dismissed Information; OK dismissed Error. The native owner was disabled while Error was open and re-enabled on dismissal. Closing the main window then stopped the guest app.
 
 ## Language switching
 

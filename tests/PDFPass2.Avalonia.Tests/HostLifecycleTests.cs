@@ -7,10 +7,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using PDFPass2.Localization;
 using Xunit;
 
 namespace PDFPass2.Avalonia.Tests;
@@ -18,7 +20,7 @@ namespace PDFPass2.Avalonia.Tests;
 public sealed class HostLifecycleTests
 {
     [Fact]
-    public async Task DevelopmentWindowInspectsSamplesThroughPresenterAndExitsOnAdapterRequest()
+    public async Task DevelopmentWindowInspectsSamplesShowsModalNoticesAndExitsOnAdapterRequest()
     {
         using var lifetime = new ClassicDesktopStyleApplicationLifetime();
         var builder = AppBuilder.Configure<App>()
@@ -65,6 +67,7 @@ public sealed class HostLifecycleTests
             try
             {
                 await AssertSampleCommandsAsync(mainWindow, view, timeout.Token);
+                await AssertMessageDialogsAsync(mainWindow, view, timeout.Token);
 
                 view.SetBusy(true);
                 mainWindow.Close();
@@ -96,7 +99,7 @@ public sealed class HostLifecycleTests
         Assert.False(view.LockOnStart);
 
         var buttons = window.GetLogicalDescendants().OfType<Button>().ToArray();
-        Assert.Equal(2, buttons.Length);
+        Assert.Equal(4, buttons.Length);
         var unlocked = Assert.Single(buttons, b => Equals(b.Content, "Inspect unlocked sample"));
         var locked = Assert.Single(buttons, b => Equals(b.Content, "Inspect locked sample"));
         var attemptedReentry = false;
@@ -145,6 +148,57 @@ public sealed class HostLifecycleTests
             Assert.Equal(output, view.OutputFile);
             Assert.Contains(window.GetLogicalDescendants().OfType<TextBlock>(),
                 text => text.Text == $"Suggested output (preview): {output}");
+        }
+    }
+
+    private static async Task AssertMessageDialogsAsync(MainWindow owner, MainViewModel view,
+        CancellationToken cancellationToken)
+    {
+        var localization = new LocalizationService("fi-FI");
+        var strings = localization.Strings;
+        var dialogs = new MainDialogs(owner, view, localization);
+
+        await CheckNoticeAsync(() => dialogs.ShowErrorAsync("Error details", "Error status"),
+            strings.ErrorTitle, "Error details", "Error status", (window, _) => window.Close());
+        await CheckNoticeAsync(() => dialogs.ShowInfoAsync("Information details"),
+            strings.Information, "Information details", "Information details",
+            (window, _) => window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None));
+        await CheckNoticeAsync(() => dialogs.ShowInfoAsync("More information", ""),
+            strings.Information, "More information", "",
+            (window, _) => window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None));
+        await CheckNoticeAsync(() => dialogs.ShowErrorAsync("Another error"),
+            strings.ErrorTitle, "Another error", "Another error", (_, ok) => Click(ok));
+        return;
+
+        async Task CheckNoticeAsync(Func<Task> show, string title, string message, string status,
+            Action<Window, Button> dismiss)
+        {
+            var pending = show();
+            var dialog = Assert.Single(owner.OwnedWindows);
+            try
+            {
+                Assert.Same(owner, dialog.Owner);
+                Assert.True(dialog.IsVisible);
+                Assert.True(owner.IsVisible);
+                Assert.False(pending.IsCompleted);
+                Assert.Equal(status, view.Status);
+                Assert.Equal(title, dialog.Title);
+                Assert.Contains(dialog.GetLogicalDescendants().OfType<TextBlock>(), text => text.Text == message);
+                var ok = Assert.Single(dialog.GetLogicalDescendants().OfType<Button>());
+                Assert.Equal(strings.DialogOk, ok.Content);
+
+                dismiss(dialog, ok);
+                await pending.WaitAsync(cancellationToken);
+                Assert.False(dialog.IsVisible);
+                Assert.Empty(owner.OwnedWindows);
+                Assert.True(owner.IsVisible);
+                Assert.Equal(status, view.Status);
+            }
+            finally
+            {
+                if (dialog.IsVisible)
+                    dialog.Close();
+            }
         }
     }
 

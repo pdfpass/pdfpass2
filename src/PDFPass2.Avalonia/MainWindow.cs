@@ -21,28 +21,24 @@ public sealed class MainWindow : Window
     {
         var settings = new SettingsState { language = "en", always_default_owner_password = false };
         var localization = new LocalizationService(settings.language);
-        var adapters = new DevelopmentAdapters(_view);
-        _presenter = new MainPresenter(_view, new MainModel(), adapters, adapters, settings, localization, adapters);
+        var adapters = new DevelopmentAdapters();
+        var dialogs = new MainDialogs(this, _view, localization);
+        _presenter = new MainPresenter(_view, new MainModel(), dialogs, adapters, settings, localization, adapters);
 
         DataContext = _view;
         _view.CloseRequested += (_, _) => Close();
         Title = "PDFPass 2 (Avalonia Development)";
         Width = 480;
-        Height = 260;
+        Height = 340;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Opened += async (_, _) => await RunCommandAsync(_presenter.InitializeAsync);
 
-        var commands = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            Children =
-            {
-                InspectButton("Inspect unlocked sample", DevelopmentAdapters.UnlockedSample),
-                InspectButton("Inspect locked sample", DevelopmentAdapters.LockedSample)
-            }
-        };
-        commands.Bind(IsEnabledProperty, new ReflectionBinding($"!{nameof(MainViewModel.IsBusy)}"));
+        var samples = CommandRow(
+            InspectButton("Inspect unlocked sample", DevelopmentAdapters.UnlockedSample),
+            InspectButton("Inspect locked sample", DevelopmentAdapters.LockedSample));
+        var notices = CommandRow(
+            CommandButton("Preview information", () => dialogs.ShowInfoAsync("This is an information preview.")),
+            CommandButton("Preview error", () => dialogs.ShowErrorAsync("This is an error preview.")));
 
         Content = new StackPanel
         {
@@ -55,24 +51,39 @@ public sealed class MainWindow : Window
                     Text = "Simulated samples only. No PDFs are opened or written.",
                     TextWrapping = TextWrapping.Wrap
                 },
-                commands,
+                samples,
                 Readout(nameof(MainViewModel.InputFile), "Sample: {0}"),
                 Readout(nameof(MainViewModel.IsInputLocked), "Locked: {0}"),
                 Readout(nameof(MainViewModel.OutputFile), "Suggested output (preview): {0}"),
+                notices,
                 Readout(nameof(MainViewModel.Status), "{0}")
             }
         };
     }
 
-    private Button InspectButton(string label, string sample)
+    private Button InspectButton(string label, string sample) => CommandButton(label, () =>
+    {
+        _view.InputFile = sample;
+        return _presenter.InputFileChangedAsync();
+    });
+
+    private Button CommandButton(string label, Func<Task> command)
     {
         var button = new Button { Content = label };
-        button.Click += async (_, _) => await RunCommandAsync(() =>
-        {
-            _view.InputFile = sample;
-            return _presenter.InputFileChangedAsync();
-        });
+        button.Click += async (_, _) => await RunCommandAsync(command);
         return button;
+    }
+
+    private static StackPanel CommandRow(Button first, Button second)
+    {
+        var panel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Children = { first, second }
+        };
+        panel.Bind(IsEnabledProperty, new ReflectionBinding($"!{nameof(MainViewModel.IsBusy)}"));
+        return panel;
     }
 
     private static TextBlock Readout(string property, string format)
