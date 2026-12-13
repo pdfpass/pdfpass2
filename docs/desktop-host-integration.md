@@ -37,9 +37,24 @@ Call and await presenter methods on the owning UI thread with the host's UI sync
 
 The presenter accepts one workflow at a time per window, from initialization, input inspection or validation through dialogs, writing, and post-processing. Calls made while busy complete without starting another workflow. The host should disable commands and path editing while busy and report input changes after a user selection, excluding presenter-driven text updates. `SetBusy` is an optional view callback for existing adapters. WinForms also rejects drag-and-drop and ordinary close requests while busy. Keep the view and its dispatcher alive until the workflow finishes. A configured close-after action runs after the final busy-state update, so the host can dispose the window in `Close`. PDF writes run to completion once started, allowing Infrastructure to publish or clean up the staged output.
 
-The Avalonia development window uses `MainViewModel` as its data context and `IMainView` adapter. It stores path, password, watermark, startup, status, busy, and input-lock state in memory and raises `PropertyChanged` only for changed values. Bind future workflow controls to the busy state; presenter-driven field updates remain allowed while busy. `Close` requests window closure only while idle, and the window cancels ordinary close attempts while busy. No presenter, commands, dialogs, file I/O, or preference stores are wired into the development window yet.
+The Avalonia development window uses `MainViewModel` as its data context and `IMainView` adapter. It stores path, password, watermark, startup, status, busy, and input-lock state in memory and raises `PropertyChanged` only for changed values. The sample controls are disabled while busy; presenter-driven field updates remain allowed. `Close` requests window closure only while idle, and the window cancels ordinary close attempts while busy.
 
 Expected filesystem and PDF errors go through the existing dialogs and skip success actions. After a successful write, the presenter reports completion and runs the configured command, open, reveal, and close actions in order. A shell failure is reported and later configured actions still run. The caller should observe the returned task for any adapter failure that escapes workflow error handling. The busy flag is released in a finally block.
+
+## Avalonia development-only commands (#24)
+
+Each window creates its own in-memory `SettingsState` and English `LocalizationService`. It doesn't load or save settings, migrate preferences, initialize a native credential store, or accept startup input. The existing JSON, migration, and native credential implementations remain unchanged.
+
+| Development action | WinForms behavior reused | Verification |
+| --- | --- | --- |
+| Open the window | The WinForms Load handler awaits `InitializeAsync` after loading preferences. Avalonia awaits the same entry point with empty input and isolated defaults (no lock-on-start or default owner password). | The headless integration test checks the blank initial state. |
+| Inspect either simulated sample | WinForms input Browse sets the chosen input and awaits `InputFileChangedAsync`. Avalonia uses only two fixed fixture names; the presenter returns the mode and localized output suggestion. | `MainPresenterTests.InputFileChangedAsync_ReplacesSuggestionsAndPreservesCustomOutput` and the localized suffix tests cover the shared behavior. The headless integration test exercises both buttons, the visible suggestions, and busy/reentrant behavior. |
+
+On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 launched a self-contained Release build. UI Automation verified that the unlocked sample showed `Locked: False` and `sample-locked.pdf`, then the locked sample showed `Locked: True` and `sample-unlocked.pdf`. Title-bar Close dismissed the window, and the guest process was no longer running.
+
+The fake PDF adapter does not read or write files. The dialog substitute reports messages in view state, denies overwrite and warning confirmations, and cancels password prompts. Settings UI, lock/unlock/recovery, native file selection and drop, typed paths, startup inputs, output shell actions, and preference or credential storage are unavailable.
+
+Before enabling production commands, accept WinForms workflow and shortcut parity; settle when typed paths are committed, how relative and nonlocal paths are handled, and when generated suggestions can replace user-edited output. Agree on input/output ownership, explicit overwrite and safe publication, and platform-specific output shell policy. Verify preference and migration compatibility and run the existing isolated native credential checks on each supported platform. The fixture preview is not evidence that these production prerequisites are met.
 
 ## Language switching
 

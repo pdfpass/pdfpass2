@@ -73,6 +73,7 @@ Leave `PDFPASSC_EXE` unset to test the source-built CLI; set it to a published `
 ### Desktop, Sandbox, and installer checks
 
 - **Avalonia development host** — Run `dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build` on an interactive desktop. Verify the **PDFPass 2 (Avalonia Development)** window appears, then close it and verify the process exits successfully. The lifecycle test uses Avalonia.Headless 12.2.1 with the real desktop lifetime and runs without a native desktop. The separate spike retains the native feasibility checks for Windows, Linux, and macOS.
+  - Issue #24 adds a presenter-backed preview for two simulated samples, not real PDF or persistence workflows. See [the development command mapping and production prerequisites](docs/desktop-host-integration.md#avalonia-development-only-commands-24).
   - Issue #22 passed the headless lifecycle test and native startup and close on Windows 11 x64 (desktop build 26300.10075 and Sandbox build 26100.10075). The Sandbox run used WinApp CLI 0.8.0 and a self-contained Release build. The title-bar Close button dismissed the window and the guest process exited with code 0. Native launch of this host on Linux and macOS remains pending.
 
 - **Small desktop change** — On an interactive Windows desktop, launch Release `PDFPass2.exe` detached (`dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build`) and leave it open; skip in headless sessions.
