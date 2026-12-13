@@ -3,6 +3,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -29,6 +31,7 @@ internal static class PasswordPromptChecks
         await CheckAsync(false, sample, (dialog, password, _, _) =>
         {
             password.Text = sample;
+            AssertMaskedAutomationValue(password);
             Press(dialog, PhysicalKey.Enter);
         });
         await CheckAsync(false, string.Empty, (_, _, confirm, _) => Click(confirm));
@@ -45,14 +48,17 @@ internal static class PasswordPromptChecks
         await CheckAsync(true, null, (dialog, password, _, _) =>
         {
             password.Text = sample;
+            AssertMaskedAutomationValue(password);
             var reveal = Assert.Single(dialog.GetLogicalDescendants().OfType<Button>(),
                 b => Equals(b.Content, strings.ShowPassword));
             Click(reveal);
             Assert.True(password.RevealPassword);
             Assert.Equal(strings.HidePassword, reveal.Content);
+            Assert.Equal(sample, ReadAutomationValue(password));
             Click(reveal);
             Assert.False(password.RevealPassword);
             Assert.Equal(strings.ShowPassword, reveal.Content);
+            AssertMaskedAutomationValue(password);
             Click(reveal);
             dialog.Close();
         });
@@ -104,6 +110,17 @@ internal static class PasswordPromptChecks
             }
         }
     }
+
+    private static void AssertMaskedAutomationValue(TextBox password)
+    {
+        var value = ReadAutomationValue(password);
+        Assert.True(value is null || value.All(character => character == password.PasswordChar),
+            "UI Automation exposed an unmasked value for a masked password field.");
+    }
+
+    private static string? ReadAutomationValue(TextBox password) =>
+        Assert.IsAssignableFrom<AutomationPeer>(ControlAutomationPeer.CreatePeerForElement(password))
+            .GetProvider<IValueProvider>()?.Value;
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
