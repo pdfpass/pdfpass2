@@ -7,6 +7,24 @@
 - Naming: **PDFPass 2** in user-facing text, `PDFPass2` for product identifiers (`PDFPass2.exe`, `PDFPass2.*` namespaces, settings/credential/installer IDs), `pdfpassc` for the CLI, and read-only `HKCU\Software\PDFPASS` only for legacy migration.
 - Cross-platform release requires verified native desktop evidence on Windows, Linux, and macOS.
 
+## Issue execution
+
+1. **Select.** Execute exactly one issue per execution request. When asked for the next issue, select the lowest-numbered eligible migration issue. Experimental issues require explicit selection.
+
+2. **Verify eligibility.** Read the issue, acceptance criteria, comments, applicable repository revision and authorization. Each prerequisite requires recorded owner acceptance of its implementation revision. If the selected issue is ineligible, report BLOCKED and stop.
+
+3. **Implement.** Preserve the existing checkout and tool context. Create additional worktrees only with owner authorization. Implement the selected scope and follow the repository's invariants.
+
+4. **Verify.** Execute every applicable acceptance check and required build/test command. Preserve inspectable evidence linked to the tested revision. Account for failed, skipped and unavailable checks individually.
+
+5. **Report.** Include issue number, implementation revision, changed files, verification commands, results, evidence references and unresolved blockers.
+
+   - READY FOR REVIEW: all required checks passed.
+   - BLOCKED: a prerequisite, capability or required verification is unavailable.
+   - FAILED: implementation or required verification failed.
+
+6. **Stop.** End the execution request after reporting. Owner acceptance and issue closure remain separate decisions.
+
 ## Architecture
 
 ```text
