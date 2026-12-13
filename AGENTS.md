@@ -15,15 +15,15 @@
 
 3. **Implement.** Preserve the existing checkout and tool context. Create additional worktrees only with owner authorization. Implement the selected scope and follow the repository's invariants.
 
-4. **Verify.** Execute every applicable acceptance check and required build/test command. Preserve inspectable evidence linked to the tested revision. Account for failed, skipped and unavailable checks individually.
+4. **Verify.** Execute every applicable acceptance check and required build/test command except remote CI verification assigned to the reviewer. Preserve inspectable evidence linked to the tested revision. Account for failed, skipped and unavailable checks individually. Remote CI verification belongs to the reviewer unless the issue or owner explicitly assigns it to the executor. Do not wait for or poll reviewer-owned CI.
 
-5. **Report.** Include issue number, implementation revision, changed files, verification commands, results, evidence references and unresolved blockers.
+5. **Report.** Include issue number, implementation revision, changed files, verification commands, results, evidence references and unresolved blockers. After an authorized push, include the remote branch, exact pushed commit SHA, CI run URL if available (otherwise the workflow reference), and known CI status. Mark unverified reviewer-owned CI as pending review.
 
-   - READY FOR REVIEW: all required checks passed.
-   - BLOCKED: a prerequisite, capability or required verification is unavailable.
-   - FAILED: implementation or required verification failed.
+   - READY FOR REVIEW: all executor-required checks passed and evidence handoff is complete; reviewer-owned CI may remain pending.
+   - BLOCKED: a prerequisite, capability or executor-required verification is unavailable.
+   - FAILED: implementation or required verification failed, including any known required CI failure.
 
-6. **Stop.** End the execution request after reporting. Owner acceptance and issue closure remain separate decisions.
+6. **Stop.** End the execution request after reporting. The reviewer verifies required CI against the revision submitted for acceptance before recommending acceptance. Owner acceptance and issue closure remain separate decisions.
 
 ## Architecture
 
