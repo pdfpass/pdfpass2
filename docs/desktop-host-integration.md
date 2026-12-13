@@ -52,7 +52,7 @@ Each window creates its own in-memory `SettingsState` and English `LocalizationS
 
 On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 launched a self-contained Release build. UI Automation verified that the unlocked sample showed `Locked: False` and `sample-locked.pdf`, then the locked sample showed `Locked: True` and `sample-unlocked.pdf`. Title-bar Close dismissed the window, and the guest process was no longer running.
 
-The fake PDF adapter does not read or write files. Settings UI, lock/unlock/recovery, native file selection and drop, typed paths, startup inputs, output shell actions, and preference or credential storage are unavailable.
+The fake PDF adapter does not read or write files. Lock/unlock/recovery, native file selection and drop, typed paths, startup inputs, output shell actions, and preference or credential storage are unavailable.
 
 Before enabling production commands, accept WinForms workflow and shortcut parity; settle when typed paths are committed, how relative and nonlocal paths are handled, and when generated suggestions can replace user-edited output. Agree on input/output ownership, explicit overwrite and safe publication, and platform-specific output shell policy. Verify preference and migration compatibility and run the existing isolated native credential checks on each supported platform. The fixture preview is not evidence that these production prerequisites are met.
 
@@ -74,7 +74,13 @@ On Windows Sandbox, WinApp CLI 0.8.0 verified both owned previews on a self-cont
 
 `PromptForPasswordAsync` opens an owned modal with the supplied title and prompt. The password field is focused and masked on open. The localized Show/Hide control is available only when explicitly allowed. Enter from the field or the confirm button returns the input unchanged, including an empty string; Cancel, Escape, and title-bar Close return `null`. The prompt leaves the main status unchanged, clears the input on close, and does not log or persist the password.
 
-`HostLifecycleTests` exercises the adapter directly, including both reveal policies and the dismissal paths. The development window still exposes no real PDF commands, settings UI, or credential storage.
+`HostLifecycleTests` exercises the adapter directly, including both reveal policies and the dismissal paths. The password prompt does not enable real PDF commands or credential storage.
+
+## Avalonia ordinary preferences (#31)
+
+The development window routes Settings through `MainPresenter` and shares its in-memory `SettingsState` with the owned modal. The dialog opens with the current algorithm, metadata and permission flags, password confirmation, post-lock flags, and program path and arguments. The controls hold a separate draft until Save. If running a program is enabled, Save requires an existing file; otherwise the dialog stays open and focuses the path field. Cancel, Escape, and title-bar Close leave the state unchanged. The presenter refreshes the main view after the dialog closes.
+
+The development host does not persist preferences, change language or owner-password preferences, browse for an executable, execute the configured program, or enable any post-lock actions. Production persistence, native credential integration, and the native release gates remain prerequisites.
 
 ## Language switching
 

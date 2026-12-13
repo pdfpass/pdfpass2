@@ -13,6 +13,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using PDFPass2.Localization;
+using PDFPass2.Preferences;
 using Xunit;
 
 namespace PDFPass2.Avalonia.Tests;
@@ -70,6 +71,7 @@ public sealed class HostLifecycleTests
                 await AssertMessageDialogsAsync(mainWindow, view, timeout.Token);
                 await ConfirmationChecks.RunAsync(mainWindow, timeout.Token);
                 await PasswordPromptChecks.RunAsync(mainWindow, timeout.Token);
+                await SettingsChecks.RunAsync(mainWindow, view, timeout.Token);
 
                 view.SetBusy(true);
                 mainWindow.Close();
@@ -101,7 +103,7 @@ public sealed class HostLifecycleTests
         Assert.False(view.LockOnStart);
 
         var buttons = window.GetLogicalDescendants().OfType<Button>().ToArray();
-        Assert.Equal(6, buttons.Length);
+        Assert.Equal(7, buttons.Length);
         var unlocked = Assert.Single(buttons, b => Equals(b.Content, "Inspect unlocked sample"));
         var locked = Assert.Single(buttons, b => Equals(b.Content, "Inspect locked sample"));
         var attemptedReentry = false;
@@ -158,7 +160,7 @@ public sealed class HostLifecycleTests
     {
         var localization = new LocalizationService("fi-FI");
         var strings = localization.Strings;
-        var dialogs = new MainDialogs(owner, view, localization);
+        var dialogs = new MainDialogs(owner, view, localization, new SettingsState());
 
         await CheckNoticeAsync(() => dialogs.ShowErrorAsync("Error details", "Error status"),
             strings.ErrorTitle, "Error details", "Error status", (window, _) => window.Close());
@@ -206,7 +208,7 @@ public sealed class HostLifecycleTests
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-    private static async Task WaitForIdleAsync(MainViewModel view, CancellationToken cancellationToken)
+    internal static async Task WaitForIdleAsync(MainViewModel view, CancellationToken cancellationToken)
     {
         if (!view.IsBusy)
             return;

@@ -11,6 +11,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using PDFPass2.Localization;
+using PDFPass2.Preferences;
 using Xunit;
 
 namespace PDFPass2.Avalonia.Tests;
@@ -26,7 +27,7 @@ internal static class PasswordPromptChecks
         var strings = localization.Strings;
         var view = new MainViewModel();
         view.SetStatus("Unchanged status");
-        var dialogs = new MainDialogs(owner, view, localization);
+        var dialogs = new MainDialogs(owner, view, localization, new SettingsState());
 
         await CheckAsync(false, sample, (dialog, password, _, _) =>
         {

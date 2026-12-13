@@ -22,7 +22,7 @@ public sealed class MainWindow : Window
         var settings = new SettingsState { language = "en", always_default_owner_password = false };
         var localization = new LocalizationService(settings.language);
         var adapters = new DevelopmentAdapters();
-        var dialogs = new MainDialogs(this, _view, localization);
+        var dialogs = new MainDialogs(this, _view, localization, settings);
         _presenter = new MainPresenter(_view, new MainModel(), dialogs, adapters, settings, localization, adapters);
 
         DataContext = _view;
@@ -43,6 +43,9 @@ public sealed class MainWindow : Window
             CommandButton("Preview warning", () => dialogs.ShowWarningAsync(localization.Strings.NoReadingPasswordWarning)),
             CommandButton("Preview overwrite", () => dialogs.ConfirmOverwriteAsync()));
 
+        var settingsButton = CommandButton(localization.Strings.Settings, _presenter.ShowSettingsAsync);
+        settingsButton.Bind(IsEnabledProperty, new ReflectionBinding($"!{nameof(MainViewModel.IsBusy)}"));
+
         Content = new StackPanel
         {
             Margin = new Thickness(24),
@@ -60,6 +63,7 @@ public sealed class MainWindow : Window
                 Readout(nameof(MainViewModel.OutputFile), "Suggested output (preview): {0}"),
                 notices,
                 confirmations,
+                settingsButton,
                 Readout(nameof(MainViewModel.Status), "{0}")
             }
         };

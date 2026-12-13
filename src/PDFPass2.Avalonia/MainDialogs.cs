@@ -7,10 +7,12 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using PDFPass2.Localization;
 using PDFPass2.Main;
+using PDFPass2.Preferences;
 
 namespace PDFPass2.Avalonia;
 
-internal sealed class MainDialogs(Window owner, IMainView view, LocalizationService localization) : IMainDialogs
+internal sealed class MainDialogs(Window owner, IMainView view, LocalizationService localization,
+    SettingsState settings) : IMainDialogs
 {
     public Task ShowInfoAsync(string message, string? statusMessage = null) =>
         ShowNoticeAsync(localization.Strings.Information, message, statusMessage);
@@ -126,6 +128,5 @@ internal sealed class MainDialogs(Window owner, IMainView view, LocalizationServ
         return dialog.ShowDialog<string?>(owner);
     }
 
-    public Task ShowSettingsAsync() => throw new NotSupportedException(
-        "Settings are not available in the Avalonia development host.");
+    public Task ShowSettingsAsync() => new SettingsDialog(settings, localization).ShowDialog(owner);
 }

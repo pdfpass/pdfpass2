@@ -61,7 +61,7 @@ internal static class ConfirmationChecks
                     password_confirm = false, confirmation_dialog_after = false,
                     open_after = false, show_folder_after = false, run_after = false, close_after = false
                 };
-                var dialogs = new MainDialogs(owner, view, localization);
+                var dialogs = new MainDialogs(owner, view, localization, settings);
                 var presenter = new MainPresenter(view, new MainModel(), dialogs, new DevelopmentAdapters(),
                     settings, localization, new DesktopPdfOperations(new PdfUtils(new PdfFileSystem())));
 
