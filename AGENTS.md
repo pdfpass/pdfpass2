@@ -17,12 +17,12 @@ PDFPass2.sln
 │   ├── PDFPass2.Presentation/            net10.0          refs: Core — desktop workflows, localization, JSON settings & migration, host interfaces
 │   ├── PDFPass2.Credentials/             net10.0          refs: Presentation — native ISecretStore adapters (Win DPAPI, macOS Keychain, Linux Secret Service)
 │   ├── PDFPass2/                         net10.0-windows  refs: Core, Infrastructure, Presentation, Credentials — WinForms host (PDFPass2.exe)
-│   ├── PDFPass2.Avalonia/                 net10.0          refs: none — Avalonia development host (PDFPass2.Avalonia.exe on Windows)
+│   ├── PDFPass2.Avalonia/                 net10.0          refs: Presentation — Avalonia development host (PDFPass2.Avalonia.exe on Windows)
 │   └── PDFPass2.Cli/                     net10.0          refs: Core, Infrastructure — noninteractive CLI (pdfpassc)
 └── tests/
     ├── PDFPass2.Core.Tests/              net10.0          Core & Infrastructure unit tests (incl. Unix modes)
     ├── PDFPass2.Presentation.Tests/      net10.0          presenter, dialog, localization & JSON persistence tests
-    ├── PDFPass2.Avalonia.Tests/          net10.0          headless Avalonia desktop lifecycle test
+    ├── PDFPass2.Avalonia.Tests/          net10.0          Avalonia view adapter & headless desktop lifecycle tests
     ├── PDFPass2.Tests/                   net10.0-windows  CLI integration, DPAPI/Registry, ACL/EFS & WinForms UI tests
     └── PDFPass2.Credentials.NativeTests/ net10.0          isolated native credential store harness
 

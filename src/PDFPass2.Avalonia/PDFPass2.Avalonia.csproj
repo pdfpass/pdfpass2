@@ -8,5 +8,6 @@
     <ItemGroup>
         <PackageReference Include="Avalonia.Desktop" Version="[12.2.1]"/>
         <PackageReference Include="Avalonia.Themes.Fluent" Version="[12.2.1]"/>
+        <ProjectReference Include="../PDFPass2.Presentation/PDFPass2.Presentation.csproj"/>
     </ItemGroup>
 </Project>

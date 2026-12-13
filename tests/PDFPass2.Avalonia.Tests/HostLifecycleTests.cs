@@ -11,7 +11,7 @@ namespace PDFPass2.Avalonia.Tests;
 public sealed class HostLifecycleTests
 {
     [Fact]
-    public void DesktopLifetimeOpensMainWindowAndExitsWhenItCloses()
+    public void DesktopLifetimeRejectsWindowCloseWhileBusyAndExitsOnAdapterRequest()
     {
         using var lifetime = new ClassicDesktopStyleApplicationLifetime();
         var builder = AppBuilder.Configure<App>()
@@ -25,6 +25,9 @@ public sealed class HostLifecycleTests
         Assert.Equal(ShutdownMode.OnMainWindowClose, lifetime.ShutdownMode);
         Assert.False(mainWindow.IsVisible);
 
+        var view = Assert.IsType<MainViewModel>(mainWindow.DataContext);
+        var busyCloseRejected = false;
+        var closedByAdapter = false;
         var opened = false;
         var closed = false;
         var exited = false;
@@ -32,10 +35,23 @@ public sealed class HostLifecycleTests
         mainWindow.Closed += (_, _) => closed = true;
         lifetime.Exit += (_, _) => exited = true;
 
-        Dispatcher.UIThread.Post(mainWindow.Close);
+        Dispatcher.UIThread.Post(() =>
+        {
+            view.SetBusy(true);
+            mainWindow.Close();
+            busyCloseRejected = mainWindow.IsVisible && !closed;
+
+            view.SetBusy(false);
+            view.Close();
+            closedByAdapter = closed;
+            if (!closed)
+                mainWindow.Close();
+        });
         var exitCode = lifetime.Start([]);
 
         Assert.True(opened);
+        Assert.True(busyCloseRejected);
+        Assert.True(closedByAdapter);
         Assert.True(closed);
         Assert.True(exited);
         Assert.False(mainWindow.IsVisible);
