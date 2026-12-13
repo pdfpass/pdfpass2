@@ -69,6 +69,7 @@ public sealed class HostLifecycleTests
                 await AssertSampleCommandsAsync(mainWindow, view, timeout.Token);
                 await AssertMessageDialogsAsync(mainWindow, view, timeout.Token);
                 await ConfirmationChecks.RunAsync(mainWindow, timeout.Token);
+                await PasswordPromptChecks.RunAsync(mainWindow, timeout.Token);
 
                 view.SetBusy(true);
                 mainWindow.Close();

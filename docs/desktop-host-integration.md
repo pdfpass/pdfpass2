@@ -58,7 +58,7 @@ Before enabling production commands, accept WinForms workflow and shortcut parit
 
 ## Avalonia information and error dialogs (#25)
 
-The host implements `IMainDialogs.ShowInfoAsync` and `ShowErrorAsync` as owner-modal notices. As in WinForms, the status is set to `statusMessage ?? message` before the notice opens; the dialog body always shows `message`. The host's shared localization provides the title and OK label. OK, Enter, Escape, and title-bar Close all dismiss the notice and complete the returned task. Safe preview buttons exercise these paths without calling PDF operations. Password prompts still return null, and settings remain unavailable.
+The host implements `IMainDialogs.ShowInfoAsync` and `ShowErrorAsync` as owner-modal notices. As in WinForms, the status is set to `statusMessage ?? message` before the notice opens; the dialog body always shows `message`. The host's shared localization provides the title and OK label. OK, Enter, Escape, and title-bar Close all dismiss the notice and complete the returned task. Safe preview buttons exercise these paths without calling PDF operations.
 
 On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 verified both previews on a self-contained Release build. Each notice had the main window as its owner and displayed the message in both the dialog and the owner's status. Escape dismissed Information; OK dismissed Error. The native owner was disabled while Error was open and re-enabled on dismissal. Closing the main window then stopped the guest app.
 
@@ -69,6 +69,12 @@ Warnings use localized **Yes** / **No**; overwrite uses the existing **Replace**
 The headless lifecycle test runs the real presenter and PDF adapter against temporary PDFs. It verifies that the presenter stays busy without writing while either dialog is open, that all dismissal paths preserve the destination, and that affirmative completion creates or replaces the output with a locked PDF. The development host still uses its simulated PDF adapter.
 
 On Windows Sandbox, WinApp CLI 0.8.0 verified both owned previews on a self-contained Release build. Each opened with the negative button focused and closed via either button, Enter, Escape, or title-bar Close. The main window ignored a sample-button click during the overwrite prompt and accepted it after dismissal. Closing the main window exited the app without stopping Sandbox.
+
+## Avalonia password prompt (#27)
+
+`PromptForPasswordAsync` opens an owned modal with the supplied title and prompt. The password field is focused and masked on open. The localized Show/Hide control is available only when explicitly allowed. Enter from the field or the confirm button returns the input unchanged, including an empty string; Cancel, Escape, and title-bar Close return `null`. The prompt leaves the main status unchanged, clears the input on close, and does not log or persist the password.
+
+`HostLifecycleTests` exercises the adapter directly, including both reveal policies and the dismissal paths. The development window still exposes no real PDF commands, settings UI, or credential storage.
 
 ## Language switching
 
