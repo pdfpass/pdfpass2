@@ -304,6 +304,12 @@
           "Tmds.DBus.Protocol": "[0.95.2, )"
         }
       },
+      "pdfpass2.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "PDFPass2.Core": "[1.0.0, )"
+        }
+      },
       "pdfpass2.presentation": {
         "type": "Project",
         "dependencies": {

@@ -5,14 +5,16 @@ using PDFPass2.Pdf;
 
 namespace PDFPass2.Avalonia;
 
-/// <summary>Simulates two samples without reading or writing any files or invoking native services.</summary>
-internal sealed class DevelopmentAdapters : IPdfOperations, IOutputShell
+/// <summary>Exposes inspection only, with a simulated fallback for the default development host.</summary>
+internal sealed class DevelopmentAdapters(DesktopPdfOperations? inspection = null) : IPdfOperations, IOutputShell
 {
     internal const string UnlockedSample = "sample.pdf";
     internal const string LockedSample = "sample-locked.pdf";
 
-    public bool FileExists(string path) => Path.GetFileName(path) is UnlockedSample or LockedSample;
-    public bool IsLocked(string inputFile) => Path.GetFileName(inputFile) == LockedSample;
+    public bool FileExists(string path) => inspection?.FileExists(path) ??
+        (Path.GetFileName(path) is UnlockedSample or LockedSample);
+    public bool IsLocked(string inputFile) => inspection?.IsLocked(inputFile) ??
+        (Path.GetFileName(inputFile) == LockedSample);
 
     public bool AreEquivalentPaths(string inputFile, string outputFile) => throw Unavailable();
     public bool IsPasswordCorrect(string inputFile, string password) => throw Unavailable();

@@ -441,6 +441,25 @@
         <value>Notification of setting changes.</value>
     </data>
 
+    <data name="SelectLocalPdf" xml:space="preserve">
+        <value>Select a local PDF</value>
+    </data>
+    <data name="InspectionDescription" xml:space="preserve">
+        <value>Read-only inspection of local PDFs. No PDFs are written.</value>
+    </data>
+    <data name="InspectionLockState" xml:space="preserve">
+        <value>PDF lock state</value>
+    </data>
+    <data name="InspectionSuggestion" xml:space="preserve">
+        <value>Suggested output (not written)</value>
+    </data>
+    <data name="LocalPdfSelectionRejected" xml:space="preserve">
+        <value>Select a local PDF file. Remote locations and other file types are not supported.</value>
+    </data>
+    <data name="LocalPdfSelectionFailed" xml:space="preserve">
+        <value>The file picker could not open or read the selection.</value>
+    </data>
+
     <!-- File handling -->
     <data name="Locked" xml:space="preserve">
     <value>locked</value>

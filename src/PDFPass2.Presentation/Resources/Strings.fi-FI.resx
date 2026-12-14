@@ -441,6 +441,25 @@
         <value>Ilmoitus asetusten muutoksista.</value>
     </data>
 
+    <data name="SelectLocalPdf" xml:space="preserve">
+        <value>Valitse paikallinen PDF-tiedosto</value>
+    </data>
+    <data name="InspectionDescription" xml:space="preserve">
+        <value>Paikallisten PDF-tiedostojen tarkastus. PDF-tiedostoja ei kirjoiteta.</value>
+    </data>
+    <data name="InspectionLockState" xml:space="preserve">
+        <value>PDF-tiedoston lukitustila</value>
+    </data>
+    <data name="InspectionSuggestion" xml:space="preserve">
+        <value>Ehdotettu tulostiedosto (ei luoda)</value>
+    </data>
+    <data name="LocalPdfSelectionRejected" xml:space="preserve">
+        <value>Valitse paikallinen PDF-tiedosto. Etäsijainteja ja muita tiedostotyyppejä ei tueta.</value>
+    </data>
+    <data name="LocalPdfSelectionFailed" xml:space="preserve">
+        <value>Tiedostonvalitsinta ei voitu avata tai valintaa ei voitu lukea.</value>
+    </data>
+
     <!-- File handling -->
     <data name="Locked" xml:space="preserve">
         <value>lukittu</value>

@@ -441,6 +441,25 @@
         <value>Notifikácia zmeny nastavenia.</value>
     </data>
 
+    <data name="SelectLocalPdf" xml:space="preserve">
+        <value>Vybrať miestny súbor PDF</value>
+    </data>
+    <data name="InspectionDescription" xml:space="preserve">
+        <value>Kontrola miestnych súborov PDF iba na čítanie. Súbory PDF sa nezapisujú.</value>
+    </data>
+    <data name="InspectionLockState" xml:space="preserve">
+        <value>Stav uzamknutia PDF</value>
+    </data>
+    <data name="InspectionSuggestion" xml:space="preserve">
+        <value>Navrhovaný výstup (nezapisuje sa)</value>
+    </data>
+    <data name="LocalPdfSelectionRejected" xml:space="preserve">
+        <value>Vyberte miestny súbor PDF. Vzdialené umiestnenia a iné typy súborov nie sú podporované.</value>
+    </data>
+    <data name="LocalPdfSelectionFailed" xml:space="preserve">
+        <value>Dialóg na výber súboru sa nepodarilo otvoriť alebo výber nebolo možné prečítať.</value>
+    </data>
+
     <!-- File handling -->
     <data name="Locked" xml:space="preserve">
     <value>uzamknutý</value>

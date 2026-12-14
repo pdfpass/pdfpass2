@@ -52,7 +52,7 @@ By default each window creates its own in-memory `SettingsState` and English `Lo
 
 On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 launched a self-contained Release build. UI Automation verified that the unlocked sample showed `Locked: False` and `sample-locked.pdf`, then the locked sample showed `Locked: True` and `sample-unlocked.pdf`. Title-bar Close dismissed the window, and the guest process was no longer running.
 
-The fake PDF adapter does not read or write files. Lock/unlock/recovery, native file selection and drop, typed paths, startup inputs, output shell actions, and credential storage are unavailable.
+The default simulated PDF adapter does not read or write files. The separate development inspection mode below enables native input selection only. Neither mode exposes lock/unlock/recovery, drop, typed paths, startup inputs, or output shell actions.
 
 Before enabling production commands, accept WinForms workflow and shortcut parity; settle when typed paths are committed, how relative and nonlocal paths are handled, and when generated suggestions can replace user-edited output. Agree on input/output ownership, explicit overwrite and safe publication, and platform-specific output shell policy. Verify preference and migration compatibility and run the existing isolated native credential checks on each supported platform. The fixture preview is not evidence that these production prerequisites are met.
 
@@ -100,7 +100,21 @@ Only `--development-profile` enables native credentials. Windows DPAPI protects 
 
 The host awaits the isolated credential read before initializing the presenter. A missing credential stays missing with an empty in-memory value; an inaccessible store produces a localized notice. The settings dialog masks the password unless explicitly revealed, and only valid Save can commit a changed password (including an explicitly cleared value). The automatic-use checkbox is an ordinary JSON preference. The shared presenter state receives the committed password without storing it in JSON.
 
-If the credential write fails, ordinary preferences are not saved and the dialog retains the draft. If the credential succeeds but JSON fails, the dialog reports the partial save; retrying with the same password does not rewrite the credential. Cancel discards uncommitted edits, not changes already saved to a native store. Production-profile activation and migration, the real PDF workflow, and native release gates remain separate.
+If the credential write fails, ordinary preferences are not saved and the dialog retains the draft. If the credential succeeds but JSON fails, the dialog reports the partial save; retrying with the same password does not rewrite the credential. Cancel discards uncommitted edits, not changes already saved to a native store. Production-profile activation and migration, PDF writing, and native release gates remain separate.
+
+## Avalonia local PDF inspection (#35)
+
+Start the development host with `--inspect-local-pdf` to use its owner-associated, single-file native picker instead of the simulated sample buttons:
+
+```text
+dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build -- --inspect-local-pdf
+```
+
+Settings are in memory unless `--development-profile <name>` follows `--inspect-local-pdf`. This uses the same isolated development preferences and credentials described above. Neither mode accepts a startup PDF path or touches production state.
+
+An affirmative local `.pdf` selection shows the selected path, the shared presenter's detected lock state and its localized output suggestion. Cancellation preserves the current inspection. Unsupported picker selections leave the current result intact and show localized feedback. A missing or damaged file has no lock state or suggested output; the selected path remains visible alongside the error. The picker and inspection hold one host command guard, including any error dialog, so a second selection, settings, or window close cannot interrupt them.
+
+The host uses `DesktopPdfOperations` with `PdfUtils` and `PdfFileSystem` for inspection. The development adapter still refuses PDF writes, password validation, and shell operations. A suggestion does not create or overwrite a file. This is not production activation: native picker behavior on Linux and macOS, production credential and preference migration, real writing and shell workflows, and the native release gates remain separate.
 
 ## Language switching
 

@@ -19,6 +19,7 @@ public sealed class MainViewModel : IMainView, INotifyPropertyChanged
     private bool _lockOnStart;
     private string _status = "";
     private bool _isBusy;
+    private bool _isHostBusy;
     private bool _isInputLocked;
     private bool _raisingCloseRequest;
 
@@ -74,11 +75,20 @@ public sealed class MainViewModel : IMainView, INotifyPropertyChanged
     }
 
     public string Status => _status;
-    public bool IsBusy => _isBusy;
+    public bool IsBusy => _isBusy || _isHostBusy;
     public bool IsInputLocked => _isInputLocked;
 
     public void SetStatus(string message) => SetField(ref _status, message, nameof(Status));
-    public void SetBusy(bool isBusy) => SetField(ref _isBusy, isBusy, nameof(IsBusy));
+    public void SetBusy(bool isBusy) => SetBusyFlag(ref _isBusy, isBusy);
+    internal void SetHostBusy(bool isBusy) => SetBusyFlag(ref _isHostBusy, isBusy);
+
+    private void SetBusyFlag(ref bool flag, bool value)
+    {
+        var wasBusy = IsBusy;
+        flag = value;
+        if (IsBusy != wasBusy)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsBusy)));
+    }
     public void UpdateView(bool isInputLocked) => SetField(ref _isInputLocked, isInputLocked, nameof(IsInputLocked));
 
     public void Close()
