@@ -18,11 +18,16 @@ public sealed class DesktopPdfOperations(PdfUtils pdf) : IPdfOperations
         PdfUtils.IsPasswordWithFullPermissions(inputFile, password);
 
     public void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,
-        PdfLockOptions options, string watermarkText, float watermarkOpacity, bool overwrite)
+        PdfLockOptions options, string watermarkText, float watermarkOpacity, bool overwrite) =>
+        Lock(inputFile, outputFile, userPassword, ownerPassword, options, watermarkText, watermarkOpacity, overwrite, null);
+
+    public void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,
+        PdfLockOptions options, string watermarkText, float watermarkOpacity, bool overwrite, byte[]? expectedFingerprint)
     {
         var writerProperties = PdfUtils.CreateLockWriterProperties(userPassword, ownerPassword,
             options.Permissions, options.LockFlags);
-        pdf.WriteLockedPdf(inputFile, outputFile, writerProperties, watermarkText, watermarkOpacity, overwrite);
+        pdf.WriteLockedPdf(inputFile, outputFile, writerProperties, watermarkText, watermarkOpacity, overwrite,
+            expectedFingerprint);
     }
 
     public void Unlock(string inputFile, string outputFile, string password, bool recovery, bool overwrite)

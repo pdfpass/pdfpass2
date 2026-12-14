@@ -62,7 +62,7 @@ internal static class LocalPdfInspectionChecks
             Assert.Throws<NotSupportedException>(() => adapters.RevealFile(encryptedSuggestion));
             Assert.Throws<NotSupportedException>(() => adapters.RunCommand("not-run", ""));
 
-            window = new MainWindow(new DevelopmentPreferences(store), inspectLocalPdf: true, selectLocalPdf: () =>
+            window = new MainWindow(new DevelopmentPreferences(store), DevelopmentPdfMode.Inspect, selectLocalPdf: () =>
             {
                 Assert.True(Dispatcher.UIThread.CheckAccess());
                 calls++;

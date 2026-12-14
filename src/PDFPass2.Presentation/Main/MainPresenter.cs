@@ -18,6 +18,7 @@ namespace PDFPass2.Main
         private readonly SettingsState _settings;
         private readonly Strings _strings;
         private readonly IPdfOperations _pdfOperations;
+        private readonly bool _allowPostWriteActions;
         private string? _lastGeneratedOutputFile;
         private (string Input, bool IsLocked)? _committedInspection;
         private bool _closeRequested;
@@ -25,7 +26,8 @@ namespace PDFPass2.Main
         private const int PwLengthMax = 24;
 
         public MainPresenter(IMainView view, MainModel model, IMainDialogs dialogs, IOutputShell outputShell,
-            SettingsState settings, LocalizationService localization, IPdfOperations pdfOperations)
+            SettingsState settings, LocalizationService localization, IPdfOperations pdfOperations,
+            bool allowPostWriteActions = true)
         {
             ArgumentNullException.ThrowIfNull(localization);
             _view = view;
@@ -35,6 +37,7 @@ namespace PDFPass2.Main
             _settings = settings;
             _strings = localization.Strings;
             _pdfOperations = pdfOperations ?? throw new ArgumentNullException(nameof(pdfOperations));
+            _allowPostWriteActions = allowPostWriteActions;
         }
 
         public bool IsBusy { get; private set; }
@@ -271,6 +274,11 @@ namespace PDFPass2.Main
                 await Task.Run(() => _pdfOperations.Lock(paths.InputFile, paths.OutputFile, userPassword,
                     ownerPassword, options, watermarkText, watermarkOpacity, paths.Overwrite));
             }
+            catch (PdfSourceChangedException)
+            {
+                await _dialogs.ShowErrorAsync(_strings.LockSourceChanged);
+                return;
+            }
             catch (Exception ex)
             {
                 await _dialogs.ShowErrorAsync($"{_strings.UnknownError} {ex.Message}", _strings.UnknownErrorShort);
@@ -361,6 +369,9 @@ namespace PDFPass2.Main
 
         private async Task ExecuteAfterStepsAsync(string outputFile, SettingsState settings)
         {
+            if (!_allowPostWriteActions)
+                return;
+
             if (settings.run_after)
             {
                 await RunShellActionAsync(

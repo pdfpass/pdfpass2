@@ -515,4 +515,10 @@
   <data name="StatusReadyOriginalPreserved" xml:space="preserve">
     <value>Pripravené · Pôvodný súbor zostane zachovaný</value>
   </data>
+    <data name="DevelopmentLockDescription" xml:space="preserve">
+    <value>Vývojový režim zamykania. K dispozícii je iba zamykanie PDF. Spúšťanie programov, otváranie alebo zobrazenie výstupu v priečinku a automatické zatvorenie sú zakázané.</value>
+  </data>
+    <data name="LockSourceChanged" xml:space="preserve">
+    <value>Zdrojové PDF sa zmenilo alebo už nie je čitateľné. Pred zamknutím potvrďte cestu alebo súbor znova vyberte.</value>
+  </data>
 </root>

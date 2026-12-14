@@ -27,20 +27,50 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
         return new WriterProperties().SetStandardEncryption(user, owner, permissions, lockFlags);
     }
 
-    public static PdfLockStatus GetLockStatus(string pdfFilePath)
+    public static PdfLockStatus GetLockStatus(string pdfFilePath) => Inspect(pdfFilePath, false).Status;
+
+    public static (PdfLockStatus Status, byte[]? Fingerprint) InspectForLock(string pdfFilePath) =>
+        Inspect(pdfFilePath, true);
+
+    private static (PdfLockStatus Status, byte[]? Fingerprint) Inspect(string pdfFilePath, bool fingerprint)
     {
         try
         {
             using var pdfReader = new PdfReader(pdfFilePath);
             using var pdfDocument = new PdfDocument(pdfReader);
             return pdfReader.IsEncrypted()
-                ? PdfLockStatus.LockedWithoutOpenPassword
-                : PdfLockStatus.Unlocked;
+                ? (PdfLockStatus.LockedWithoutOpenPassword, null)
+                : (PdfLockStatus.Unlocked, fingerprint ? Fingerprint(pdfReader) : null);
         }
         catch (BadPasswordException)
         {
-            return PdfLockStatus.OpenPasswordRequired;
+            return (PdfLockStatus.OpenPasswordRequired, null);
         }
+    }
+
+    private static byte[] Fingerprint(PdfReader reader)
+    {
+        var file = reader.GetSafeFile();
+        try
+        {
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            file.Seek(0);
+            var buffer = new byte[65536];
+            int count;
+            while ((count = file.Read(buffer)) > 0)
+                hash.AppendData(buffer, 0, count);
+            return hash.GetHashAndReset();
+        }
+        finally
+        {
+            file.Close();
+        }
+    }
+
+    private static void VerifyFingerprint(PdfReader reader, byte[]? expectedFingerprint)
+    {
+        if (expectedFingerprint is not null && !Fingerprint(reader).AsSpan().SequenceEqual(expectedFingerprint))
+            throw new PdfSourceChangedException();
     }
 
     public bool AreEquivalentPaths(string input, string output) => _fileSystem.AreEquivalentPaths(input, output);
@@ -73,9 +103,10 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
     }
 
     public void WriteLockedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
-        string? watermarkText, float? watermarkOpacity = null, bool overwrite = true)
+        string? watermarkText, float? watermarkOpacity = null, bool overwrite = true, byte[]? expectedFingerprint = null)
     {
-        WritePdf(inputFileName, outputFileName, overwrite, writerProperties, null, watermarkText, watermarkOpacity);
+        WritePdf(inputFileName, outputFileName, overwrite, writerProperties, null, watermarkText, watermarkOpacity,
+            expectedFingerprint: expectedFingerprint);
     }
 
     public void WriteUnlockedPdf(string inputFileName, string outputFileName, string readPassword,
@@ -101,7 +132,7 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
 
     private void WritePdf(string inputFileName, string outputFileName, bool overwrite,
         WriterProperties writerProperties, string? password, string? watermarkText, float? watermarkOpacity,
-        bool allowRestrictedAccess = false)
+        bool allowRestrictedAccess = false, byte[]? expectedFingerprint = null)
     {
         var input = Path.GetFullPath(inputFileName);
         var output = Path.GetFullPath(outputFileName);
@@ -112,6 +143,7 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
 
         var readerProperties = new ReaderProperties().SetPassword(password is null ? null : Encoding.UTF8.GetBytes(password));
         using var inputReader = new PdfReader(input, readerProperties);
+        VerifyFingerprint(inputReader, expectedFingerprint);
         using (var inputDocument = new PdfDocument(inputReader))
         {
             // Keep the source open through publication, including when a path alias points to it.
@@ -141,8 +173,9 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
         _fileSystem.WriteStaged(output, overwrite, stream =>
         {
             using var writer = new PdfWriter(stream, writerProperties);
-            using var document = new PdfDocument(reader, writer);
-            StampPdf(document, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity);
+            using (var document = new PdfDocument(reader, writer))
+                StampPdf(document, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity);
+            VerifyFingerprint(inputReader, expectedFingerprint);
         });
     }
 
@@ -216,6 +249,8 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
 }
 
 public sealed class PdfInputException(string message) : Exception(message);
+
+public sealed class PdfSourceChangedException() : IOException("The source PDF changed after inspection.");
 
 public enum PdfLockStatus
 {

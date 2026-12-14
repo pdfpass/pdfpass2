@@ -75,6 +75,7 @@ public sealed class HostLifecycleTests
                 await PreferencePersistenceChecks.RunAsync(mainWindow, timeout.Token);
                 await OwnerPasswordChecks.RunAsync(mainWindow, timeout.Token);
                 await LocalPdfInspectionChecks.RunAsync(mainWindow, timeout.Token);
+                await LocalPdfLockingChecks.RunAsync(timeout.Token);
 
                 view.SetBusy(true);
                 mainWindow.Close();

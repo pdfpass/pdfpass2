@@ -52,7 +52,7 @@ By default each window creates its own in-memory `SettingsState` and English `Lo
 
 On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 launched a self-contained Release build. UI Automation verified that the unlocked sample showed `Locked: False` and `sample-locked.pdf`, then the locked sample showed `Locked: True` and `sample-unlocked.pdf`. Title-bar Close dismissed the window, and the guest process was no longer running.
 
-The default simulated PDF adapter does not read or write files. The separate development inspection mode below enables native and typed local path interactions without writing. Neither mode exposes lock/unlock/recovery, drop, startup inputs, or output shell actions.
+The default simulated PDF adapter does not read or write files. The separate development inspection mode below enables native and typed local path interactions without writing. Neither of those modes exposes lock/unlock/recovery, drop, startup inputs, or output shell actions. Real local locking requires a separate explicit opt-in.
 
 Before enabling production commands, accept WinForms workflow and shortcut parity; settle when typed paths are committed, how relative and nonlocal paths are handled, and when generated suggestions can replace user-edited output. Agree on input/output ownership, explicit overwrite and safe publication, and platform-specific output shell policy. Verify preference and migration compatibility and run the existing isolated native credential checks on each supported platform. The fixture preview is not evidence that these production prerequisites are met.
 
@@ -121,6 +121,20 @@ Destination browsing uses the owning window’s native **folder** picker. It doe
 The presenter replaces an untouched automatic proposal or a proposal equal to the new input, preserves a custom destination, and generates the localized name for **Use suggested output** without reinspection. Presenter changes to the proposal never discard an unrelated draft. Both pickers, typed commits, inspection and settings run under the same UI-context guard. Controls are disabled and ordinary closure is prevented until the operation and any owned dialog finish.
 
 The host uses `DesktopPdfOperations` with `PdfUtils` and `PdfFileSystem` for inspection. The development adapter still refuses PDF writes, password validation, and shell operations. A suggestion does not create or overwrite a file. This is not production activation: native picker behavior on Linux and macOS, production credential and preference migration, real writing and shell workflows, and the native release gates remain separate.
+
+## Avalonia development locking (#37)
+
+Start the isolated host with `--lock-local-pdf` instead of `--inspect-local-pdf`:
+
+```text
+dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build -- --lock-local-pdf
+```
+
+Append `--development-profile <name>` to use isolated development settings and native credentials; otherwise state stays in memory. Do not pass startup paths or passwords. Simulated and inspection-only launches retain their read-only behavior.
+
+Lock is available only after successfully inspecting an unlocked local PDF and committing a proposed output (which can be the automatic suggestion). Unapplied edits to either path disable Lock. The host checks the inspected source bytes before starting the workflow, and Core checks the same open source used for stamping before staging and again before publication. When the source changes, reapply its path or select the file again. The existing presenter owns validation, affirmative overwrite, password warnings and confirmations. The shared writer stages beside the destination and will not replace a destination that appeared after an absent-file check.
+
+Reading and owner password inputs start masked and can be revealed individually. Generate and Default use the existing presenter; automatic use initializes the operation's owner field after loading isolated preferences. Explicit per-operation edits never save the default. Lock uses the configured algorithm, metadata and permissions, and keeps the window busy through validation, dialogs, writing and success notification. Run, open, reveal and automatic close are suppressed before execution without changing saved preferences. Unlock, recovery, watermarking, shell integration, startup execution, production settings/credentials, migration and cross-platform native release gates remain outside this mode.
 
 ## Language switching
 

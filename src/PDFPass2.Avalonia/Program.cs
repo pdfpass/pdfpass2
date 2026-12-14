@@ -8,9 +8,9 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        if (!TryParseDevelopmentOptions(args, out var inspectLocalPdf, out var name))
+        if (!TryParseDevelopmentOptions(args, out var mode, out var name))
         {
-            Console.Error.WriteLine($"Usage: PDFPass2.Avalonia [{LocalPdfSelection.Option}] " +
+            Console.Error.WriteLine($"Usage: PDFPass2.Avalonia [{LocalPdfSelection.Option} | {LocalPdfSelection.LockOption}] " +
                 $"[{DevelopmentPreferences.ProfileOption} <name>]");
             return 2;
         }
@@ -26,14 +26,19 @@ internal static class Program
             return 2;
         }
 
-        return AppBuilder.Configure(() => new App(preferences, inspectLocalPdf))
+        return AppBuilder.Configure(() => new App(preferences, mode))
             .UsePlatformDetect().StartWithClassicDesktopLifetime([]);
     }
 
-    internal static bool TryParseDevelopmentOptions(string[] args, out bool inspectLocalPdf, out string? profile)
+    internal static bool TryParseDevelopmentOptions(string[] args, out DevelopmentPdfMode mode, out string? profile)
     {
-        inspectLocalPdf = args is [LocalPdfSelection.Option, ..];
-        var options = inspectLocalPdf ? args.AsSpan(1) : args.AsSpan();
+        mode = args switch
+        {
+            [LocalPdfSelection.Option, ..] => DevelopmentPdfMode.Inspect,
+            [LocalPdfSelection.LockOption, ..] => DevelopmentPdfMode.Lock,
+            _ => DevelopmentPdfMode.Simulated
+        };
+        var options = mode == DevelopmentPdfMode.Simulated ? args.AsSpan() : args.AsSpan(1);
         profile = options is [DevelopmentPreferences.ProfileOption, var name] ? name : null;
         return options.IsEmpty || profile is not null;
     }

@@ -7,9 +7,12 @@ using PDFPass2.Resources;
 
 namespace PDFPass2.Avalonia;
 
+internal enum DevelopmentPdfMode { Simulated, Inspect, Lock }
+
 internal static class LocalPdfSelection
 {
     internal const string Option = "--inspect-local-pdf";
+    internal const string LockOption = "--lock-local-pdf";
 
     // Null means the user cancelled; empty means the provider returned an unsupported selection.
     internal static async Task<string?> PickAsync(Window owner, Strings strings)

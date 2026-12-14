@@ -8,14 +8,14 @@ namespace PDFPass2.Avalonia;
 public sealed class App : Application
 {
     private readonly DevelopmentPreferences _preferences;
-    private readonly bool _inspectLocalPdf;
+    private readonly DevelopmentPdfMode _mode;
 
     public App() : this(new DevelopmentPreferences()) { }
 
-    internal App(DevelopmentPreferences preferences, bool inspectLocalPdf = false)
+    internal App(DevelopmentPreferences preferences, DevelopmentPdfMode mode = DevelopmentPdfMode.Simulated)
     {
         _preferences = preferences;
-        _inspectLocalPdf = inspectLocalPdf;
+        _mode = mode;
     }
 
     public override void Initialize() => Styles.Add(new FluentTheme());
@@ -25,7 +25,7 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            desktop.MainWindow = new MainWindow(_preferences, _inspectLocalPdf);
+            desktop.MainWindow = new MainWindow(_preferences, _mode);
         }
 
         base.OnFrameworkInitializationCompleted();

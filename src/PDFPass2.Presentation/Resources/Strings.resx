@@ -515,4 +515,10 @@
   <data name="StatusReadyOriginalPreserved" xml:space="preserve">
     <value>Ready · Original file is preserved</value>
   </data>
+    <data name="DevelopmentLockDescription" xml:space="preserve">
+    <value>Locking mode for development. Only PDF locking is available; running programs, opening or revealing output, and automatic closing are disabled.</value>
+  </data>
+    <data name="LockSourceChanged" xml:space="preserve">
+    <value>The source PDF changed or is no longer readable. Apply the input path or select the file again before locking.</value>
+  </data>
 </root>
