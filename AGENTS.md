@@ -45,7 +45,7 @@ Execute one issue per implementation request. Read-only analysis, reviews and pl
 - **Resume first:** Before new selection, reconcile unfinished confirmed attempts with the owner decision, checkout, remote refs, evidence and issue comments. Resume only missing authorized steps under the same ID without reconfirmation; do not rerun delivered work. If authority, state or request conflicts, report BLOCKED. Otherwise select the lowest-numbered eligible migration issue; experiments require explicit selection.
 - Read criteria, restrictions, comments and evidence. Check claims, assignments and ongoing work before selection and again before editing. Skip issues in progress. Stop and report BLOCKED on a conflicting claim after confirmation.
 - Execution is sequential. Conflict checks do not guarantee exclusivity. If an owner-authorized coordinator is configured, follow its ownership and recovery protocol before editing; block on acquisition failure. Do not provision a coordinator.
-- Require an open issue, resolved blockers and recorded owner acceptance of each prerequisite revision. Verify required capabilities before confirmation.
+- Require an open issue, resolved blockers and recorded owner acceptance of each prerequisite revision. Verify required capabilities before confirmation, including remote native verification.
 - Before confirmation, verify local Git metadata storage and the ability to create, edit and read back an issue comment accessible to the reviewer. Use the issue comment for sanitized, publication-safe text evidence (actual command output and native check records, not summaries alone). For required evidence unsuitable for the public repository, including binary artifacts, verify an owner-authorized reviewer-accessible channel. If required evidence cannot be delivered, report BLOCKED in-session.
 - Apply the latest applicable direct owner instruction or owner decision recorded through an owner-designated channel. Verify its origin, issue and relevant revision. Account identity, executor reports and reviewer recommendations alone cannot authorize changes or acceptance.
 - Exclude accepted work and submissions awaiting acceptance, including integrated changes and reports without status. A later explicit owner request for rework supersedes a prior submission.
@@ -55,7 +55,7 @@ Execute one issue per implementation request. Read-only analysis, reviews and pl
 
 Ask "Start to implement #N?" with the selected number and wait for owner confirmation. An explicit owner instruction to implement rework or retry that issue counts as confirmation.
 
-- Confirmation covers only that issue's implementation, required verification, task-branch commits and pushes, verification report and migration-only fast-forward integration into `main`.
+- Confirmation covers only that issue's implementation, required verification, task-branch commits and pushes, verification-only PR creation and closure under remote native verification, verification report and migration-only fast-forward integration into `main`.
 - Immediately after confirmation, atomically save and read back a local attempt record under `git rev-parse --git-path pdfpass2/attempts` (outside tracked files). Record unique ID, issue, confirmation provenance, authorized scope/base/branch, phase, evidence locations and known comment/commit/remote identities; checkpoint before and after irreversible steps. Create and read back one issue comment with the attempt ID and IN PROGRESS marker, then update that same comment through final reporting. The confirmation authorizes this record and comment; neither grants authority. Reuse the ID on resume; owner-authorized retries/rework get new IDs. If identity cannot be saved or recovered, block without duplicate publication.
 - Respect issue restrictions. Experiments follow their specified branches and delivery rules. Never integrate them into `main` under this authorization.
 - Use short-lived branches prefixed with `feat-`, `fix-`, `content-`, `docs-` or `chore-`, or the specified experimental branch.
@@ -63,17 +63,18 @@ Ask "Start to implement #N?" with the selected number and wait for owner confirm
 
 ### 4. Verify
 
-- Before delivery, run all applicable local, native and pre-delivery acceptance checks. Map each criterion to evidence for the tested commit or recorded source tree.
+- Before final delivery, run all applicable local, native and pre-delivery acceptance checks. Map each criterion to evidence for the tested commit or recorded source tree.
 - Isolate verification from unrelated changes. Compare the tested tree with the delivery candidate. For differences, inspect and record the diff, rerun affected checks and justify retained results. Report BLOCKED if coverage cannot be established.
-- The reviewer owns remote CI unless explicitly assigned to the executor by the owner or authorized issue terms. Never poll or wait for reviewer-owned CI.
+- **Remote native verification:** For unavailable native platforms, follow [remote native verification](docs/remote-native-verification.md) before confirmation.
+- Remote CI is reviewer-owned unless assigned to the executor by the owner, approved issue or remote native verification. Never poll or wait for reviewer-owned CI.
 
 ### 5. Deliver
 
-- For executor-owned CI, inspect [verification.yml](.github/workflows/verification.yml) before delivery to identify the authorized trigger and applicable workflow or execution deadline. If no trigger is authorized, report BLOCKED before delivery.
-- Before pushing or integrating, update the attempt comment with required sanitized pre-delivery evidence or authorized artifact references; read back and confirm reviewer access. If access fails, block delivery. Add post-delivery evidence as available.
-- After pre-delivery checks pass, inspect the exact proposed commit diff. Commit and push only authorized changes. Omit attribution trailers and generated footers.
+- For executor-owned CI, inspect [verification.yml](.github/workflows/verification.yml) before confirmation for the authorized trigger and deadline. Block if no trigger is authorized.
+- Before each push or integration, publish and read back required sanitized evidence for completed checks or authorized artifact references in the attempt comment. Identify pending authorized remote native checks. Confirm reviewer access; block on failure. Add post-delivery evidence as available.
+- Pass pre-delivery checks before pushing, except authorized remote native checks. Inspect the exact candidate diff; commit and push only authorized changes. Omit attribution trailers and generated footers. Pass all pre-integration checks before integrating.
 - Before each push or integration, refresh the destination ref (use the authorized base for a new branch). Inspect the entire outgoing commit range and cumulative diff, not just the final commit; every outgoing change must be authorized. Require fast-forward and an unchanged destination at update; block on unrelated changes or divergence. Verify each resulting remote branch, SHA and tree against the verified candidate.
-- For executor-owned CI, verify the triggered run against the delivered SHA.
+- Verify executor-owned CI against the delivered SHA or matching remote native verification checkout tree.
 - Bound waiting by the applicable deadline. If the run cannot be identified, the result is inaccessible or the deadline expires, report BLOCKED with any run reference. If no limit applies, check once and report unresolved executor-owned CI as BLOCKED. Pending reviewer-owned CI never blocks delivery.
 - A required CI failure means FAILED. Report the delivered SHA and failure. Do not roll back, rewrite history, make follow-up commits, open PRs or trigger additional workflows without separate authorization.
 
@@ -105,7 +106,7 @@ Only the owner accepts a revision. Issue closure is a separate decision.
 ## Verification
 
 Run from the repository root with the SDK pinned in `global.json`. Use [verification.yml](.github/workflows/verification.yml) as the authoritative source for standard CI commands.
-Remote CI cannot replace required local or native checks. Report unavailable required platforms, tools, skills or interactive sessions as BLOCKED.
+Remote native verification may satisfy noninteractive native checks on unavailable platforms, not explicitly local or interactive checks. Block if a required platform, tool, skill or session has no authorized route.
 
 ### Standard checks
 
