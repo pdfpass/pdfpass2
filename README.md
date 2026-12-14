@@ -41,3 +41,4 @@ The output directory must already exist. Use distinct input and output paths. Ad
 ## Desktop development
 
 See the [desktop host integration guide](docs/desktop-host-integration.md) for presenter wiring, threading, settings persistence, and output safety.
+For running the portable test suites on a headless Linux machine, see the [Linux headless test runbook](docs/linux-headless-test-runbook.md).
