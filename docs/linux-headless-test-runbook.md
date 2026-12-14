@@ -7,17 +7,19 @@ a clean headless Debian 13 (trixie) x86-64 container session.
 
 ## Prerequisites
 
-- **.NET SDK:** install the SDK pinned by [global.json](../global.json)
-  (`10.0.404`, `rollForward: disable`, no prerelease). Because the SDK is
-  pinned with `rollForward: disable`, a matching 10.0.404 SDK is required;
-  an approximate SDK version fails restore and test with a version mismatch.
+- **.NET SDK:** run `dotnet --info` for normal SDK and runtime startup
+  information. `global.json` currently pins the SDK to `10.0.404`
+  (`rollForward: disable`, no prerelease). Because the SDK is pinned with
+  `rollForward: disable`, a matching 10.0.404 SDK is required; an
+  approximate SDK version fails restore and test with a version mismatch.
   Verify with:
 
   ```text
-  dotnet --version
+  dotnet --info
   ```
 
-  Expected output: `10.0.404`.
+  Expected output includes `Version: 10.0.404` under the .NET SDK section,
+  together with the runtime and OS details reported on startup.
 
 - **ICU (Debian 13):** the .NET runtime requires International Components for
   Unicode for globalization. Debian 13 ships ICU 76, and .NET 10 needs it
@@ -41,6 +43,10 @@ a clean headless Debian 13 (trixie) x86-64 container session.
   portable suites. The Linux Secret Service credential checks from
   `verification.yml` are **not** part of this runbook; follow
   [native credential checks](native-credential-checks.md) for those.
+- **Windows Sandbox verification is outside this runbook.** The Windows
+  Sandbox desktop checks described in the repository instructions apply to
+  Windows desktop UI and workflow changes; they cannot run on a Linux
+  session and are not part of the Linux headless workflow documented here.
 
 ## Run the portable suites
 
