@@ -95,7 +95,10 @@ Ask "Start to implement #N?" with the selected number and wait for owner confirm
 | BLOCKED | A prerequisite, capability, executor-required check, authorized delivery or required evidence handoff is unavailable or incomplete. |
 | READY FOR REVIEW | Executor-required checks passed and authorized delivery and evidence handoff are complete. Reviewer-owned CI may remain pending. |
 
-Stop after reporting. Never automatically start another issue. Executors cannot approve their own work.
+Stop after reporting. Announce the report status prominently in the final response: **JOB DONE: READY FOR REVIEW**, **JOB FAILED: FAILED** or **JOB BLOCKED: BLOCKED**.
+Include the issue number, revision, verified report URL and unresolved blockers, where applicable.
+
+Executors cannot approve their own work.
 The independent reviewer checks required CI for the submitted SHA and distinguishes inspected evidence from reported or inaccessible evidence. Resolve required evidence gaps before recommending acceptance.
 Only the owner accepts a revision. Issue closure is a separate decision.
 
