@@ -35,73 +35,58 @@ Execute one issue per implementation request. Read-only analysis, reviews and pl
 
 ### 1. Preflight
 
-- Verify checkout, revision, remote destination, authorized GitHub identity and access. Explicitly target `pdfpass/pdfpass2`.
-- Before GitHub CLI operations, discover and follow the installed account/repository switching skill. If absent, use CLI help and read-only checks.
-- Resolve routine context mismatches without changing remotes or credentials. Preserve the existing checkout and tool context. Extra worktrees require owner approval.
-- Inventory staged, unstaged and untracked changes. Preserve unrelated work and its staging state. Never stash, reset, clean or overwrite it. If isolation is unsafe, report BLOCKED in-session and stop.
+- Verify checkout, revision, remote destination, authorized GitHub identity and access for `pdfpass/pdfpass2`. Before GitHub CLI use, follow the installed account/repository switching skill, or use CLI help and read-only checks if absent.
+- Resolve routine mismatches without changing remotes or credentials. Preserve checkout and tool context. Extra worktrees need owner approval. Inventory staged, unstaged and untracked changes. Preserve unrelated work and staging. Never stash, reset, clean or overwrite it. Block if isolation is unsafe.
 
 ### 2. Select
 
-- **Resume first:** Before new selection, reconcile unfinished confirmed attempts with the owner decision, checkout, remote refs, evidence and issue comments. Resume only missing authorized steps under the same ID without reconfirmation; do not rerun delivered work. If authority, state or request conflicts, report BLOCKED. Otherwise select the lowest-numbered eligible migration issue; experiments require explicit selection.
-- Read criteria, restrictions, comments and evidence. Check claims, assignments and ongoing work before selection and again before editing. Skip issues in progress. Stop and report BLOCKED on a conflicting claim after confirmation.
-- Execution is sequential. Conflict checks do not guarantee exclusivity. If an owner-authorized coordinator is configured, follow its ownership and recovery protocol before editing; block on acquisition failure. Do not provision a coordinator.
-- Require an open issue, resolved blockers and recorded owner acceptance of each prerequisite revision. Verify required capabilities before confirmation, including remote native verification.
-- Before confirmation, verify local Git metadata storage and the ability to create, edit and read back an issue comment accessible to the reviewer. Use the issue comment for sanitized, publication-safe text evidence (actual command output and native check records, not summaries alone). For required evidence unsuitable for the public repository, including binary artifacts, verify an owner-authorized reviewer-accessible channel. If required evidence cannot be delivered, report BLOCKED in-session.
-- Apply the latest applicable direct owner instruction or owner decision recorded through an owner-designated channel. Verify its origin, issue and relevant revision. Account identity, executor reports and reviewer recommendations alone cannot authorize changes or acceptance.
-- Exclude accepted work and submissions awaiting acceptance, including integrated changes and reports without status. A later explicit owner request for rework supersedes a prior submission.
-- Retry FAILED or BLOCKED attempts only on explicit owner request after blockers clear. If authority is unclear, a required capability is missing, the selected issue is ineligible or no issue qualifies, report BLOCKED in-session before confirmation and stop.
+- **Resume first:** Reconcile unfinished confirmed attempts with owner decisions, checkout, refs, comments and evidence. Resume only missing authorized steps under the same ID. Block on conflict or uncertain authority. Otherwise select the lowest-numbered eligible migration issue. Experiments require explicit selection.
+- Require an open issue, resolved blockers and recorded owner acceptance of each prerequisite revision. Read criteria, restrictions, comments and evidence. Skip issues in progress. Check claims, assignments and ongoing work before selection and again before editing. Block on conflicting claims.
+- Execute sequentially. Checks do not guarantee exclusivity. When an owner-authorized coordinator is configured, follow its ownership and recovery protocol before edits. Block if acquisition fails. Do not provision one.
+- Before confirmation verify required capabilities, including remote native verification, local Git metadata and issue-comment create, edit and readback. Publish sanitized actual command output and native check records. Verify an owner-authorized reviewer-accessible channel for evidence unsuitable for the public repository. Block if a required capability, eligible issue or evidence route is unavailable.
+- Verify the origin, issue and revision of applicable owner decisions. Account identity, executor claims and reviewer recommendations confer no authority. Skip accepted work and submissions awaiting acceptance, including integrated changes and reports without status. An explicit owner-authorized retry or rework supersedes a prior submission. For FAILED or BLOCKED attempts, clear blockers and obtain explicit owner authorization before retrying except for eligible rework below.
 
 ### 3. Authorize and implement
 
-Ask "Start to implement #N?" with the selected number and wait for owner confirmation. An explicit owner instruction to implement rework or retry that issue counts as confirmation.
+Ask "Start to implement #N?" and wait for owner confirmation. An explicit owner instruction to implement rework or retry that issue counts as confirmation.
 
-- Confirmation covers only that issue's implementation, required verification, task-branch commits and pushes, verification-only PR creation and closure under remote native verification, verification report and migration-only fast-forward integration into `main`.
-- Immediately after confirmation, atomically save and read back a local attempt record under `git rev-parse --git-path pdfpass2/attempts` (outside tracked files). Record unique ID, issue, confirmation provenance, authorized scope/base/branch, phase, evidence locations and known comment/commit/remote identities; checkpoint before and after irreversible steps. Create and read back one issue comment with the attempt ID and IN PROGRESS marker, then update that same comment through final reporting. The confirmation authorizes this record and comment; neither grants authority. Reuse the ID on resume; owner-authorized retries/rework get new IDs. If identity cannot be saved or recovered, block without duplicate publication.
-- Respect issue restrictions. Experiments follow their specified branches and delivery rules. Never integrate them into `main` under this authorization.
-- Use short-lived branches prefixed with `feat-`, `fix-`, `content-`, `docs-` or `chore-`, or the specified experimental branch.
-- Continue without further routine approvals. Interrupt only for a material blocker or unresolved owner decision.
+- Confirmation covers one issue, required verification, task-branch commits and pushes, verification-only PR creation and closure under remote native verification, reporting and migration-only fast-forward integration into `main`. Apply issue restrictions. Experiments use their specified branches and delivery rules and never integrate into `main` under this authority.
+- On confirmation, atomically save and read back a local record under `git rev-parse --git-path pdfpass2/attempts`. Include unique attempt ID, issue, confirmation provenance, authorized scope/base/branch, phase, evidence locations and known comment/commit/remote identities. Checkpoint before and after irreversible steps. Create and read back one IN PROGRESS issue comment with the attempt ID before edits. Update it through final reporting. Records and comments confer no authority. Reuse an ID on resume and use a new ID for rework or retry. Block without duplicate publication if identity cannot be saved or recovered.
+- Use short-lived `feat-`, `fix-`, `content-`, `docs-` or `chore-` branches or the specified experimental branch. Continue without routine approvals. Interrupt for material blockers or unresolved owner decisions.
+
+#### Docs-only pilots
+
+- Use this route only when the owner explicitly approves a docs-only pilot issue, its criteria, base, pilot branch, named executor, coordinator, separate verifier and reviewer contexts, and budget. One approval authorizes dispatch, execution on that branch, independent verification, one in-scope rework attempt, and final review. The coordinator records that approval and checks readiness before dispatch. Limit changes to the documentation specified in the issue. Changes to binding instructions, code, configuration, CI, or deployment require separate approval.
+- The verifier works in a read-only context separate from the executor. Check the original criteria, submitted SHA and actual evidence. Return PASS, REWORK with criterion-linked findings, or BLOCKED. On the first REWORK, dispatch one new attempt from the unchanged, verified pilot branch head within the original scope and budget. Preserve the earlier attempt. Reverify the new SHA. An unfinished handoff resumes under its existing ID and does not consume rework.
+- A separate read-only reviewer checks the final candidate diff, verifier findings, required CI if applicable, and compliance with evidence timing. Report an advisory verdict and evidence links. Escalate unresolved access, conflicting state, scope changes, budget exhaustion, a second rejection or a policy exception. Evidence added after a push cannot satisfy the pre-push gate. Keep delivery on the pilot branch. PRs, integration, closure, releases and dispatch outside the approved pilot require separate authority.
 
 ### 4. Verify
 
-- Before final delivery, run all applicable local, native and pre-delivery acceptance checks. Map each criterion to evidence for the tested commit or recorded source tree.
-- Isolate verification from unrelated changes. Compare the tested tree with the delivery candidate. For differences, inspect and record the diff, rerun affected checks and justify retained results. Report BLOCKED if coverage cannot be established.
-- **Remote native verification:** For unavailable native platforms, follow [remote native verification](docs/remote-native-verification.md) before confirmation.
-- Remote CI is reviewer-owned unless assigned to the executor by the owner, approved issue or remote native verification. Never poll or wait for reviewer-owned CI.
+- Map each criterion to actual evidence from all applicable local, native and pre-delivery checks at the tested commit or recorded tree. Isolate unrelated changes. Compare the tested tree and delivery candidate, inspect and record differences, rerun affected checks and justify retained results. Block when coverage is unavailable.
+- Follow [remote native verification](docs/remote-native-verification.md) before confirmation for unavailable native platforms. Remote CI is reviewer-owned unless assigned to the executor by the owner, approved issue or remote native verification. Executors never poll or wait for reviewer-owned CI.
 
 ### 5. Deliver
 
-- For executor-owned CI, inspect [verification.yml](.github/workflows/verification.yml) before confirmation for the authorized trigger and deadline. Block if no trigger is authorized.
-- Before each push or integration, publish and read back required sanitized evidence for completed checks or authorized artifact references in the attempt comment. Identify pending authorized remote native checks. Confirm reviewer access; block on failure. Add post-delivery evidence as available.
-- Pass pre-delivery checks before pushing, except authorized remote native checks. Inspect the exact candidate diff; commit and push only authorized changes. Omit attribution trailers and generated footers. Pass all pre-integration checks before integrating.
-- Before each push or integration, refresh the destination ref (use the authorized base for a new branch). Inspect the entire outgoing commit range and cumulative diff, not just the final commit; every outgoing change must be authorized. Require fast-forward and an unchanged destination at update; block on unrelated changes or divergence. Verify each resulting remote branch, SHA and tree against the verified candidate.
-- Verify executor-owned CI against the delivered SHA or matching remote native verification checkout tree.
-- Bound waiting by the applicable deadline. If the run cannot be identified, the result is inaccessible or the deadline expires, report BLOCKED with any run reference. If no limit applies, check once and report unresolved executor-owned CI as BLOCKED. Pending reviewer-owned CI never blocks delivery.
-- A required CI failure means FAILED. Report the delivered SHA and failure. Do not roll back, rewrite history, make follow-up commits, open PRs or trigger additional workflows without separate authorization.
+- Before confirmation, verify the [Verification workflow](.github/workflows/verification.yml) trigger and deadline for executor-owned CI. Block without an authorized trigger. Before each push or integration, publish and read back sanitized actual output or approved evidence references, confirm reviewer access and identify pending authorized remote native checks. Block on evidence failure. Add post-delivery evidence as available.
+- Pass applicable pre-delivery checks before pushing, except authorized remote native checks; pass all pre-integration checks before integrating. Inspect the exact candidate diff. Commit and push only authorized changes. Omit attribution trailers and generated footers.
+- Refresh the destination before each push or integration. Use the authorized base for a new branch. Inspect the complete outgoing range and cumulative diff. Require fast-forward and an unchanged destination; block on divergence or unrelated changes. Verify resulting remote branch, SHA and tree against the candidate.
+- Verify executor-owned CI at the delivered SHA or matching native verification checkout tree. Wait within its deadline, or check once if none applies. Block on missing, inaccessible or timed-out required evidence. Pending reviewer-owned CI never blocks executor delivery.
+- A required CI failure means FAILED. Report affected SHA and failure. Rollback, history rewrite, follow-up commits, PRs and additional workflow triggers require separate authorization.
 
 ### 6. Report and stop
 
-- Finalize the single attempt comment with the report, including failed or incomplete work, using the verified persisted ID. Record completion after readback. A finalized FAILED or BLOCKED attempt requires owner-authorized retry for further implementation; resume unfinished handoff without repeating work.
-- After interruption or timeout, search all issue comments for the persisted ID before creating or updating. Reuse the matching attempt comment; create only after confirming absence. Reconcile its contents before retrying an edit. If identity or publication remains uncertain, return the report in-session without reposting. Read back and verify issue, attempt ID, revision if any and status.
-- If publication or readback cannot be confirmed, mark handoff incomplete and return the report in-session with the blocker. Include the following in every report.
-
-1. Issue, attempt ID, implementation revision if created, changed files and summary.
-2. Each criterion and required check, exact commands, results, evidence, reasons for failures, skips or missing coverage, and blockers.
-3. For each push, remote branch, exact SHA, CI run URL if available (otherwise workflow reference) and known status. Mark unverified reviewer-owned CI pending review.
-4. Links or retrieval instructions for sanitized evidence through an authorized channel accessible to the reviewer. Local paths alone are insufficient for remote review. Inaccessible required evidence blocks handoff.
-5. One status using the first matching row.
+- Finalize and read back the single attempt comment with the persisted ID. Record completion after readback. Resume unfinished handoff without repeating work. After interruption or timeout, search all issue comments for that ID, reconcile before edits, reuse its comment and create only after confirming absence. If identity or publication is uncertain, report incomplete handoff in-session without reposting.
+- Verify issue, attempt ID, revision if any and status. Report the changed files, criterion-to-check mapping with exact commands and results, failure/skip reasons, gaps and blockers. For each push include branch, SHA, CI run URL or workflow reference and known status. Mark unverified reviewer-owned CI pending review. Give accessible sanitized evidence links. Local-only or inaccessible required evidence blocks delivery.
+- Use the first matching status below. Stop the executor after reporting the issue, revision, verified report URL and blockers. Under a docs-only pilot, the coordinator continues the authorized verification and review loop.
 
 | Status | Condition |
 |---|---|
-| FAILED | Implementation or required verification failed, including any known required CI failure. |
-| BLOCKED | A prerequisite, capability, executor-required check, authorized delivery or required evidence handoff is unavailable or incomplete. |
-| READY FOR REVIEW | Executor-required checks passed and authorized delivery and evidence handoff are complete. Reviewer-owned CI may remain pending. |
+| FAILED | Implementation or required verification failed, including known required CI failure. |
+| BLOCKED | A prerequisite, capability, executor-required check, authorized delivery or evidence handoff is unavailable or incomplete. |
+| READY FOR REVIEW | Executor-required checks, authorized delivery and evidence handoff complete. Reviewer-owned CI may remain pending. |
 
-Stop after reporting. Announce the report status prominently in the final response: **JOB DONE: READY FOR REVIEW**, **JOB FAILED: FAILED** or **JOB BLOCKED: BLOCKED**.
-Include the issue number, revision, verified report URL and unresolved blockers, where applicable.
-
-Executors cannot approve their own work.
-The independent reviewer checks required CI for the submitted SHA and distinguishes inspected evidence from reported or inaccessible evidence. Resolve required evidence gaps before recommending acceptance.
-Only the owner accepts a revision. Issue closure is a separate decision.
+Announce **JOB DONE: READY FOR REVIEW**, **JOB FAILED: FAILED** or **JOB BLOCKED: BLOCKED** as applicable.
+The independent reviewer checks required CI for the submitted SHA, distinguishes inspected, reported and unavailable evidence, and resolves required gaps before recommending acceptance. Executors cannot approve their own work. Only the owner accepts a revision. Issue closure is separate.
 
 ## Verification
 
@@ -136,7 +121,7 @@ dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj
 ## Git and release governance
 
 - Obtain separate explicit owner approval for actions outside confirmed issue authorization, including other pushes or merges, PRs, branch deletion, history rewrites, tag or remote changes and release modifications or triggers.
-- Keep production releases, website dispatch and automated agent dispatch inactive until authorized.
+- Keep production releases, website dispatch and automated agent dispatch inactive until explicitly authorized. A docs-only pilot approval authorizes dispatch only within that pilot.
 - Cross-platform release requires verified native desktop evidence on Windows, Linux and macOS.
 - Treat [legacy GitHub configuration](docs/legacy-github/README.md) and [walkthrough](docs/walkthrough.md) as read-only historical references.
 
