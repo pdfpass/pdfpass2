@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using PDFPass2.Credentials;
 using PDFPass2.Preferences;
 
 namespace PDFPass2.Avalonia;
@@ -10,12 +11,30 @@ internal sealed class DevelopmentPreferences
 {
     internal const string ProfileOption = "--development-profile";
     private readonly JsonSettingsStore? _store;
+    private readonly ISecretStore? _secrets;
     private readonly string? _isolatedPath;
 
-    internal DevelopmentPreferences(JsonSettingsStore? store = null) => _store = store;
+    internal DevelopmentPreferences(JsonSettingsStore? store = null, ISecretStore? secrets = null)
+    {
+        _store = store;
+        _secrets = secrets;
+    }
 
-    private DevelopmentPreferences(string isolatedPath) : this(new JsonSettingsStore(isolatedPath)) =>
+    private DevelopmentPreferences(string isolatedPath) : this(new JsonSettingsStore(isolatedPath))
+    {
         _isolatedPath = isolatedPath;
+        _secrets = new ProfileSecretStore(this, Path.GetDirectoryName(isolatedPath)!);
+    }
+
+    internal bool HasSecretStore => _secrets is not null;
+
+    internal Task<bool> TryLoadOwnerPasswordAsync(SettingsState target) =>
+        _secrets is null ? Task.FromResult(true) : target.TryLoadOwnerPasswordAsync(_secrets, createIfMissing: false);
+
+    internal Task<bool> TrySaveOwnerPasswordAsync(SettingsState target, string password) =>
+        _secrets is null || password == target.owner_password
+            ? Task.FromResult(true)
+            : target.TrySaveOwnerPasswordAsync(_secrets, password);
 
     internal static DevelopmentPreferences ForProfile(string? profile)
     {
@@ -82,6 +101,22 @@ internal sealed class DevelopmentPreferences
         RejectLink(path);
         RejectLink(path + ".lock");
         RejectLink(path + ".migrated");
+    }
+
+    private sealed class ProfileSecretStore(DevelopmentPreferences preferences, string directory) : ISecretStore
+    {
+        public string? ReadOwnerPassword() => GetStore().ReadOwnerPassword();
+
+        public string UpdateOwnerPassword(Func<string?, string> update) => GetStore().UpdateOwnerPassword(update);
+
+        private ISecretStore GetStore()
+        {
+            preferences.EnsureProfileIsNotRedirected();
+            RejectLink(Path.Combine(directory, "owner-password.bin"));
+            RejectLink(Path.Combine(directory, "owner-password.bin.lock"));
+            RejectLink(Path.Combine(directory, "owner-password.lock"));
+            return SecretStores.ForAvaloniaDevelopmentProfile(directory);
+        }
     }
 
     private static void RejectLink(string path)

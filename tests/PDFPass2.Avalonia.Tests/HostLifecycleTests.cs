@@ -73,6 +73,7 @@ public sealed class HostLifecycleTests
                 await PasswordPromptChecks.RunAsync(mainWindow, timeout.Token);
                 await SettingsChecks.RunAsync(mainWindow, view, timeout.Token);
                 await PreferencePersistenceChecks.RunAsync(mainWindow, timeout.Token);
+                await OwnerPasswordChecks.RunAsync(mainWindow, timeout.Token);
 
                 view.SetBusy(true);
                 mainWindow.Close();

@@ -266,6 +266,9 @@
     <data name="PreferencesSaveFailed" xml:space="preserve">
         <value>PDFPass 2 nemohol uložiť nastavenia. Skontrolujte prístup k súboru nastavení a skúste to znova.</value>
     </data>
+    <data name="OwnerPasswordSavedPreferencesFailed" xml:space="preserve">
+        <value>Heslo vlastníka bolo uložené, ostatné predvoľby sa však neuložili.</value>
+    </data>
     <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
         <value>PDFPass 2 nemohol získať prístup k zabezpečenému úložisku hesla vlastníka.</value>
     </data>

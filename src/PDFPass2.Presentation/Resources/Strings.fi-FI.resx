@@ -266,6 +266,9 @@
     <data name="PreferencesSaveFailed" xml:space="preserve">
         <value>PDFPass 2 ei voinut tallentaa asetuksia. Tarkista asetustiedoston käyttöoikeudet ja yritä uudelleen.</value>
     </data>
+    <data name="OwnerPasswordSavedPreferencesFailed" xml:space="preserve">
+        <value>Omistajan salasana tallennettiin, mutta muita asetuksia ei tallennettu.</value>
+    </data>
     <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
         <value>PDFPass 2 ei voinut käyttää omistajan salasanan suojattua tallennustilaa.</value>
     </data>

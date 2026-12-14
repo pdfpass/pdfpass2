@@ -48,6 +48,35 @@ internal sealed class SettingsDialog : Window
             Flag("LockMetadata", strings.LockMetadata, settings.lock_metadata, value => settings.lock_metadata = value),
             Flag("ConfirmPassword", strings.ConfirmPassword, settings.password_confirm, value => settings.password_confirm = value));
 
+        TextBox? password = null;
+        if (preferences.HasSecretStore)
+        {
+            var input = new TextBox
+            {
+                Text = target.owner_password,
+                PasswordChar = '*',
+                IsUndoEnabled = false,
+                PlaceholderText = strings.PermanentOwnerPassword
+            };
+            password = input;
+            var reveal = new Button { Content = strings.ShowPassword };
+            reveal.Click += (_, _) =>
+            {
+                input.RevealPassword = !input.RevealPassword;
+                reveal.Content = input.RevealPassword ? strings.HidePassword : strings.ShowPassword;
+            };
+            Closed += (_, _) =>
+            {
+                input.RevealPassword = false;
+                input.Clear();
+            };
+            lockOptions.Children.Add(FieldLabel(strings.OwnerPassword, input, "OwnerPassword"));
+            lockOptions.Children.Add(input);
+            lockOptions.Children.Add(reveal);
+            lockOptions.Children.Add(Flag("AlwaysDefaultOwnerPassword", strings.SetAutomatically,
+                settings.always_default_owner_password, value => settings.always_default_owner_password = value));
+        }
+
         var permissions = Section(strings.Permissions,
             WrappedText(strings.PermissionsIgnoredWarning),
             Flag("PrintHigh", strings.AllowPrintingHighRes, settings.allow_printing, value => settings.allow_printing = value),
@@ -78,10 +107,11 @@ internal sealed class SettingsDialog : Window
 
         var save = new Button { Content = strings.Confirm, IsDefault = true };
         var cancel = new Button { Content = strings.Cancel, IsCancel = true };
-        var saveError = WrappedText(strings.PreferencesSaveFailed);
+        var saveError = new TextBlock { TextWrapping = TextWrapping.Wrap };
         saveError.IsVisible = false;
         AutomationProperties.SetAutomationId(saveError, "PreferencesSaveError");
         AutomationProperties.SetLiveSetting(saveError, AutomationLiveSetting.Assertive);
+        var credentialCommitted = false;
 
         save.Click += async (_, _) =>
         {
@@ -89,6 +119,7 @@ internal sealed class SettingsDialog : Window
                 return;
 
             saveError.IsVisible = false;
+            saveError.Text = null;
             if (run.IsChecked == true && !File.Exists(path.Text))
             {
                 pathError.IsVisible = true;
@@ -108,24 +139,38 @@ internal sealed class SettingsDialog : Window
             var content = (DockPanel)Content!;
             _saving = true;
             content.IsEnabled = false;
-            bool saved;
             try
             {
-                saved = await preferences.TrySaveAsync(target, baseline, settings.SnapshotPreferences());
+                if (password is not null && (password.Text ?? string.Empty) != target.owner_password)
+                {
+                    if (!await preferences.TrySaveOwnerPasswordAsync(target, password.Text ?? string.Empty))
+                    {
+                        saveError.Text = strings.OwnerPasswordStorageUnavailable;
+                        return;
+                    }
+                    credentialCommitted = true;
+                }
+
+                if (!await preferences.TrySaveAsync(target, baseline, settings.SnapshotPreferences()))
+                {
+                    saveError.Text = credentialCommitted
+                        ? strings.OwnerPasswordSavedPreferencesFailed
+                        : strings.PreferencesSaveFailed;
+                    return;
+                }
             }
             finally
             {
                 _saving = false;
                 content.IsEnabled = true;
+                if (saveError.Text is not null)
+                {
+                    saveError.IsVisible = true;
+                    save.Focus();
+                }
             }
 
-            if (saved)
-                Close();
-            else
-            {
-                saveError.IsVisible = true;
-                save.Focus();
-            }
+            Close();
         };
         cancel.Click += (_, _) => Close();
         Opened += (_, _) => algorithm.Focus();

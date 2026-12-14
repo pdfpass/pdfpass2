@@ -43,7 +43,7 @@ Expected filesystem and PDF errors go through the existing dialogs and skip succ
 
 ## Avalonia development-only commands (#24)
 
-By default each window creates its own in-memory `SettingsState` and English `LocalizationService`. The opt-in development profile described below can load and save ordinary settings. The host does not migrate preferences, initialize a native credential store, or accept PDF startup input.
+By default each window creates its own in-memory `SettingsState` and English `LocalizationService`. The opt-in development profile described below can load and save ordinary settings and an isolated owner password. The host does not migrate preferences or accept PDF startup input.
 
 | Development action | WinForms behavior reused | Verification |
 | --- | --- | --- |
@@ -92,7 +92,15 @@ dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release -
 
 The same name under the same system temporary directory reuses `<system temp>/PDFPass2-Avalonia-Development/profile-settings-smoke/settings.json`. Use synthetic data; the OS may clean the temporary directory. Omit the option to return to the default in-memory fixture. Neither mode opens the live WinForms preferences, migration marker, or credentials.
 
-The isolated profile loads existing JSON preferences before presenter startup and selects the startup language from that snapshot. A valid Save merges just the edited fields into the latest file and applies the committed snapshot to the shared state. Language changes made by another process are reflected in localization on restart. Missing, corrupt, or unsupported files load existing schema defaults; explicit Save can repair corrupt JSON but cannot overwrite an unsupported schema. An unsuccessful save leaves the draft open for correction or retry. No Registry migration or credential initialization occurs. Production profile activation, native credential integration, and native release gates remain prerequisites.
+The isolated profile loads existing JSON preferences before presenter startup and selects the startup language from that snapshot. A valid Save merges just the edited fields into the latest file and applies the committed snapshot to the shared state. Language changes made by another process are reflected in localization on restart. Missing, corrupt, or unsupported files load existing schema defaults; explicit Save can repair corrupt JSON but cannot overwrite an unsupported schema. An unsuccessful save leaves the draft open for correction or retry. No Registry migration occurs.
+
+### Isolated owner-password preferences (#33)
+
+Only `--development-profile` enables native credentials. Windows DPAPI protects `owner-password.bin` inside the profile. On macOS and Linux, Keychain and Secret Service use the reserved `com.pdfpass.PDFPass2.AvaloniaDevelopment.` namespace plus a hash of the profile directory, with a lock file inside the profile. Native Unix items can outlive temporary profile files; use synthetic data only. No mode opens production credentials, preferences, or migration markers.
+
+The host awaits the isolated credential read before initializing the presenter. A missing credential stays missing with an empty in-memory value; an inaccessible store produces a localized notice. The settings dialog masks the password unless explicitly revealed, and only valid Save can commit a changed password (including an explicitly cleared value). The automatic-use checkbox is an ordinary JSON preference. The shared presenter state receives the committed password without storing it in JSON.
+
+If the credential write fails, ordinary preferences are not saved and the dialog retains the draft. If the credential succeeds but JSON fails, the dialog reports the partial save; retrying with the same password does not rewrite the credential. Cancel discards uncommitted edits, not changes already saved to a native store. Production-profile activation and migration, the real PDF workflow, and native release gates remain separate.
 
 ## Language switching
 

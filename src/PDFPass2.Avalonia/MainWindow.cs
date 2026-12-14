@@ -15,6 +15,7 @@ public sealed class MainWindow : Window
     private readonly MainViewModel _view = new();
     private readonly MainPresenter _presenter;
     private bool _runningCommand;
+    private bool _initializing;
 
     public MainWindow() : this(new DevelopmentPreferences()) { }
 
@@ -32,7 +33,23 @@ public sealed class MainWindow : Window
         Width = 480;
         Height = 340;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Opened += async (_, _) => await RunCommandAsync(_presenter.InitializeAsync);
+        Opened += async (_, _) => await RunCommandAsync(async () =>
+        {
+            _initializing = true;
+            _view.SetBusy(true);
+            try
+            {
+                var passwordLoaded = await preferences.TryLoadOwnerPasswordAsync(settings);
+                await _presenter.InitializeAsync();
+                if (!passwordLoaded)
+                    await dialogs.ShowErrorAsync(localization.Strings.OwnerPasswordStorageUnavailable);
+            }
+            finally
+            {
+                _initializing = false;
+                _view.SetBusy(false);
+            }
+        });
 
         var samples = CommandRow(
             InspectButton("Inspect unlocked sample", DevelopmentAdapters.UnlockedSample),
@@ -122,7 +139,7 @@ public sealed class MainWindow : Window
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
-        if (_view.IsBusy)
+        if (_view.IsBusy || _initializing)
             e.Cancel = true;
     }
 }

@@ -111,6 +111,7 @@ namespace PDFPass2.Resources
         public string InvalidFilePathsStatus => _localization.GetString(nameof(InvalidFilePathsStatus));
         public string Information => _localization.GetString(nameof(Information));
         public string PreferencesSaveFailed => _localization.GetString(nameof(PreferencesSaveFailed));
+        public string OwnerPasswordSavedPreferencesFailed => _localization.GetString(nameof(OwnerPasswordSavedPreferencesFailed));
         public string OwnerPasswordStorageUnavailable => _localization.GetString(nameof(OwnerPasswordStorageUnavailable));
         public string SettingsMigrationPending => _localization.GetString(nameof(SettingsMigrationPending));
         public string UnknownErrorShort => _localization.GetString(nameof(UnknownErrorShort));

@@ -266,6 +266,9 @@
     <data name="PreferencesSaveFailed" xml:space="preserve">
         <value>PDFPass 2 could not save the preferences. Check access to the settings file and try again.</value>
     </data>
+    <data name="OwnerPasswordSavedPreferencesFailed" xml:space="preserve">
+        <value>The owner password was saved, but the other preferences were not saved.</value>
+    </data>
     <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
         <value>PDFPass 2 could not access secure storage for the owner password.</value>
     </data>
