@@ -194,6 +194,12 @@ namespace PDFPass2.Resources
         public string InspectionSuggestion => _localization.GetString(nameof(InspectionSuggestion));
         public string LocalPdfSelectionRejected => _localization.GetString(nameof(LocalPdfSelectionRejected));
         public string LocalPdfSelectionFailed => _localization.GetString(nameof(LocalPdfSelectionFailed));
+        public string ApplyPath => _localization.GetString(nameof(ApplyPath));
+        public string SelectOutputFolder => _localization.GetString(nameof(SelectOutputFolder));
+        public string UseSuggestedOutput => _localization.GetString(nameof(UseSuggestedOutput));
+        public string ProposedOutput => _localization.GetString(nameof(ProposedOutput));
+        public string OutputPathRejected => _localization.GetString(nameof(OutputPathRejected));
+        public string EnterOutputFilename => _localization.GetString(nameof(EnterOutputFilename));
 
         // File handling
         public string Locked => _localization.GetString(nameof(Locked));

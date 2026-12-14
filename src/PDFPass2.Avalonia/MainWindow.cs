@@ -1,9 +1,11 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using PDFPass2.Infrastructure;
@@ -23,7 +25,7 @@ public sealed class MainWindow : Window
     public MainWindow() : this(new DevelopmentPreferences()) { }
 
     internal MainWindow(DevelopmentPreferences preferences, bool inspectLocalPdf = false,
-        Func<Task<string?>>? selectLocalPdf = null)
+        Func<Task<string?>>? selectLocalPdf = null, Func<Task<string?>>? selectOutputFolder = null)
     {
         var settings = preferences.Load();
         var localization = new LocalizationService(settings.language);
@@ -56,8 +58,9 @@ public sealed class MainWindow : Window
 
         if (inspectLocalPdf)
         {
+            Height = 520;
             Content = InspectionPanel(strings, selectLocalPdf ?? (() => LocalPdfSelection.PickAsync(this, strings)),
-                settingsButton);
+                selectOutputFolder ?? (() => LocalPdfSelection.PickOutputFolderAsync(this, strings)), settingsButton);
             return;
         }
 
@@ -94,20 +97,50 @@ public sealed class MainWindow : Window
         };
     }
 
-    private Control InspectionPanel(Strings strings, Func<Task<string?>> selectLocalPdf, Button settingsButton)
+    private Control InspectionPanel(Strings strings, Func<Task<string?>> selectLocalPdf,
+        Func<Task<string?>> selectOutputFolder, Button settingsButton)
     {
+        var input = PathField(strings.InputFile, "LocalPdfInputPath");
+        var output = PathField(strings.OutputFile, "LocalPdfOutputPath");
         var selected = InspectionReadout("SelectedLocalPdf");
         var mode = InspectionReadout("LocalPdfLockState");
-        var output = InspectionReadout("LocalPdfSuggestedOutput");
-        output.Bind(TextBlock.TextProperty, new ReflectionBinding(nameof(MainViewModel.OutputFile))
-            { StringFormat = $"{strings.InspectionSuggestion}: {{0}}" });
+        var proposed = InspectionReadout("LocalPdfSuggestedOutput");
+        var outputStatus = InspectionReadout("LocalPdfOutputStatus");
         var status = InspectionReadout("LocalPdfStatus");
         status.Bind(TextBlock.TextProperty, new ReflectionBinding(nameof(MainViewModel.Status)));
-        var pick = CommandButton(strings.SelectLocalPdf, () => RunHostBusyAsync(PickAndInspectAsync));
-        AutomationProperties.SetAutomationId(pick, "SelectLocalPdf");
-        BindCommandEnabled(pick);
+        proposed.Bind(TextBlock.TextProperty, new ReflectionBinding(nameof(MainViewModel.OutputFile))
+            { StringFormat = $"{strings.ProposedOutput}: {{0}}" });
+        var reset = PathButton(strings.UseSuggestedOutput, "UseSuggestedOutput", () =>
+        {
+            _presenter.RestoreSuggestedOutputFile();
+            output.Text = _view.OutputFile;
+            outputStatus.Text = "";
+            return Task.CompletedTask;
+        });
+        reset.IsEnabled = false;
+        var pick = PathButton(strings.SelectLocalPdf, "SelectLocalPdf", PickAndInspectAsync);
+        var applyInput = PathButton(strings.ApplyPath, "ApplyInputPath", ApplyInputAsync);
+        var pickFolder = PathButton(strings.SelectOutputFolder, "SelectOutputFolder", PickFolderAsync);
+        var applyOutput = PathButton(strings.ApplyPath, "ApplyOutputPath", ApplyOutputAsync);
         selected.Text = $"{strings.InputFile}:";
         mode.Text = $"{strings.InspectionLockState}:";
+        var committedInputText = "";
+        var lastOutput = "";
+        _view.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(MainViewModel.OutputFile))
+                return;
+            // A presenter update owns the committed proposal, not an unrelated draft.
+            if (string.Equals(output.Text ?? "", lastOutput, StringComparison.Ordinal))
+                output.Text = _view.OutputFile;
+            lastOutput = _view.OutputFile;
+        };
+        WirePathKeys(input, ApplyInputAsync, () => input.Text = committedInputText);
+        WirePathKeys(output, ApplyOutputAsync, () =>
+        {
+            output.Text = _view.OutputFile;
+            outputStatus.Text = "";
+        });
 
         return new ScrollViewer
         {
@@ -117,21 +150,54 @@ public sealed class MainWindow : Window
                 Children =
                 {
                     new TextBlock { Text = strings.InspectionDescription, TextWrapping = TextWrapping.Wrap },
-                    pick, selected, mode, output, settingsButton, status
+                    new TextBlock { Text = strings.InputFile }, input, CommandRow(pick, applyInput), selected, mode, status,
+                    new TextBlock { Text = strings.OutputFile }, output, CommandRow(pickFolder, applyOutput),
+                    BusyRow(reset), proposed, outputStatus, settingsButton
                 }
             }
         };
 
+        Button PathButton(string label, string id, Func<Task> action)
+        {
+            var button = CommandButton(label, () => RunHostBusyAsync(action));
+            AutomationProperties.SetAutomationId(button, id);
+            return button;
+        }
+
+        void WirePathKeys(TextBox field, Func<Task> apply, Action cancel)
+        {
+            field.KeyDown += async (_, args) =>
+            {
+                if (args.Key is not (Key.Enter or Key.Escape) || args.KeyModifiers != KeyModifiers.None)
+                    return;
+                args.Handled = true;
+                await RunCommandAsync(() => RunHostBusyAsync(args.Key == Key.Enter ? apply : () =>
+                {
+                    cancel();
+                    return Task.CompletedTask;
+                }));
+            };
+        }
+
+        async Task ApplyInputAsync()
+        {
+            var draft = input.Text ?? "";
+            var basePath = Environment.CurrentDirectory;
+            var path = await Task.Run(() => LocalPdfSelection.ResolveLocalPath(draft, basePath, requirePdf: true));
+            await CommitInputAsync(draft, path, basePath);
+        }
+
         async Task PickAndInspectAsync()
         {
+            var basePath = Environment.CurrentDirectory;
             string? path;
-            bool supported;
             try
             {
-                path = await selectLocalPdf();
-                if (path is null)
+                var selection = await selectLocalPdf();
+                if (selection is null)
                     return;
-                supported = await Task.Run(() => LocalPdfSelection.IsSupportedPath(path));
+                path = await Task.Run(() => LocalPdfSelection.ResolveLocalPath(selection, basePath,
+                    requireAbsolute: true, requirePdf: true));
             }
             catch (OperationCanceledException)
             {
@@ -143,24 +209,100 @@ public sealed class MainWindow : Window
                 return;
             }
 
-            if (!supported)
+            if (path is null)
             {
                 _view.SetStatus(strings.LocalPdfSelectionRejected);
                 return;
             }
-
-            _view.SetStatus("");
-            _view.OutputFile = "";
-            _view.UpdateView(false);
-            selected.Text = $"{strings.InputFile}: {path}";
-            mode.Text = $"{strings.InspectionLockState}:";
-            _view.InputFile = path;
-            await _presenter.InputFileChangedAsync();
-            if (_view.OutputFile.Length > 0)
-                mode.Text = $"{strings.InspectionLockState}: {(_view.IsInputLocked ? strings.Locked : strings.Unlocked)}";
-            else if (_view.Status.Length == 0)
-                _view.SetStatus(strings.FileNotExist);
+            await CommitInputAsync(path, path, basePath);
         }
+
+        async Task CommitInputAsync(string display, string? path, string basePath)
+        {
+            _view.SetStatus("");
+            input.Text = committedInputText = display;
+            selected.Text = $"{strings.InputFile}: {display}";
+            mode.Text = $"{strings.InspectionLockState}:";
+            reset.IsEnabled = false;
+            _view.InputFile = path ?? "";
+            if (await _presenter.InspectCommittedInputAsync(basePath))
+            {
+                reset.IsEnabled = true;
+                mode.Text = $"{strings.InspectionLockState}: {(_view.IsInputLocked ? strings.Locked : strings.Unlocked)}";
+            }
+            else if (_view.Status.Length == 0)
+                _view.SetStatus(path is null ? strings.LocalPdfSelectionRejected : strings.FileNotExist);
+        }
+
+        async Task ApplyOutputAsync()
+        {
+            var draft = output.Text ?? "";
+            var basePath = Environment.CurrentDirectory;
+            var path = await Task.Run(() => ResolveOutput(draft, basePath));
+            if (path is null)
+                outputStatus.Text = strings.OutputPathRejected;
+            else
+                CommitOutput(path);
+        }
+
+        async Task PickFolderAsync()
+        {
+            var basePath = Environment.CurrentDirectory;
+            try
+            {
+                var selection = await selectOutputFolder();
+                if (selection is null)
+                    return;
+                var folder = await Task.Run(() => LocalPdfSelection.ResolveLocalPath(selection, basePath,
+                    requireAbsolute: true, folder: true) is { } path && Directory.Exists(path) ? path : null);
+                if (folder is null)
+                {
+                    outputStatus.Text = strings.OutputPathRejected;
+                    return;
+                }
+                var name = Path.GetFileName(output.Text);
+                var candidate = string.IsNullOrEmpty(name) ? null :
+                    await Task.Run(() => ResolveOutput(Path.Combine(folder, name), basePath));
+                if (candidate is not null)
+                    CommitOutput(candidate);
+                else
+                {
+                    output.Text = Path.Join(folder, Path.DirectorySeparatorChar.ToString());
+                    outputStatus.Text = strings.EnterOutputFilename;
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception)
+            {
+                outputStatus.Text = strings.OutputPathRejected;
+            }
+        }
+
+        void CommitOutput(string path)
+        {
+            _view.OutputFile = path;
+            output.Text = path;
+            outputStatus.Text = "";
+        }
+    }
+
+    private static string? ResolveOutput(string draft, string basePath) =>
+        LocalPdfSelection.ResolveLocalPath(draft, basePath) is { } path && !Directory.Exists(path) ? path : null;
+
+    private static TextBox PathField(string label, string id)
+    {
+        var field = new TextBox { Text = "" };
+        AutomationProperties.SetName(field, label);
+        AutomationProperties.SetAutomationId(field, id);
+        BindCommandEnabled(field);
+        return field;
+    }
+
+    private static StackPanel BusyRow(Control control)
+    {
+        var panel = new StackPanel { Children = { control } };
+        BindCommandEnabled(panel);
+        return panel;
     }
 
     private async Task RunHostBusyAsync(Func<Task> command)

@@ -34,8 +34,7 @@ internal static class LocalPdfSelection
             return files.Count switch
             {
                 0 => null,
-                1 when files[0].Path is { IsFile: true, IsUnc: false } uri && string.IsNullOrEmpty(uri.Host)
-                    => files[0].TryGetLocalPath() ?? "",
+                1 => LocalPath(files[0]),
                 _ => ""
             };
         }
@@ -46,19 +45,82 @@ internal static class LocalPdfSelection
         }
     }
 
-    internal static bool IsSupportedPath(string path)
+    internal static async Task<string?> PickOutputFolderAsync(Window owner, Strings strings)
     {
-        if (!Path.IsPathFullyQualified(path) || path.IndexOf('\0') >= 0 ||
-            !string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
-            return false;
+        var storage = owner.StorageProvider;
+        if (!storage.CanPickFolder)
+            return "";
 
-        if (!OperatingSystem.IsWindows())
+        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = strings.SelectOutputFolder,
+            AllowMultiple = false
+        });
+        try
+        {
+            return folders.Count switch { 0 => null, 1 => LocalPath(folders[0]), _ => "" };
+        }
+        finally
+        {
+            foreach (var folder in folders)
+                folder.Dispose();
+        }
+    }
+
+    private static string LocalPath(IStorageItem item) =>
+        item.Path is { IsFile: true, IsUnc: false } uri && string.IsNullOrEmpty(uri.Host)
+            ? item.TryGetLocalPath() ?? "" : "";
+
+    internal static string? ResolveLocalPath(string path, string basePath, bool requireAbsolute = false,
+        bool requirePdf = false, bool folder = false)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0 ||
+            path.StartsWith("//", StringComparison.Ordinal) || path.StartsWith("\\\\", StringComparison.Ordinal) ||
+            (requireAbsolute && !Path.IsPathFullyQualified(path)))
+            return null;
+
+        var windows = OperatingSystem.IsWindows();
+        var colon = path.IndexOf(':');
+        var drivePath = windows && colon == 1 && char.IsAsciiLetter(path[0]);
+        if ((!drivePath && colon > 0 && Uri.CheckSchemeName(path[..colon])) ||
+            (drivePath && !Path.IsPathFullyQualified(path)) ||
+            (!folder && (Path.EndsInDirectorySeparator(path) || Path.GetFileName(path) is "." or "..")))
+            return null;
+
+        try
+        {
+            var separators = new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
+            var unrooted = path[(Path.GetPathRoot(path)?.Length ?? 0)..];
+            foreach (var part in unrooted.Split(separators, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                    (windows && part is not ("." or "..") && IsWindowsDeviceName(part)))
+                    return null;
+            }
+
+            var resolved = Path.GetFullPath(path, basePath);
+            if (requirePdf && !string.Equals(Path.GetExtension(resolved), ".pdf", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            var root = Path.GetPathRoot(resolved)!;
+            if (windows && (root.Length != 3 || root[1] != ':' || new DriveInfo(root).DriveType == DriveType.Network))
+                return null;
+
+            return !folder && resolved.Length == root.Length ? null : resolved;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsWindowsDeviceName(string part)
+    {
+        if (part.EndsWith(' ') || part.EndsWith('.'))
             return true;
-
-        // Accept only drive-letter paths, not UNC paths or Windows device namespaces.
-        if (path.Length < 3 || !char.IsAsciiLetter(path[0]) || path[1] != ':')
-            return false;
-
-        return new DriveInfo(Path.GetPathRoot(path)!).DriveType != DriveType.Network;
+        var stem = part.Split('.', 2)[0].TrimEnd().ToUpperInvariant();
+        return stem is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$" ||
+               (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) ||
+                   stem.StartsWith("LPT", StringComparison.Ordinal)) && "0123456789¹²³".Contains(stem[3]));
     }
 }

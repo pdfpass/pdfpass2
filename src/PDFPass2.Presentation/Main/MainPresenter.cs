@@ -19,6 +19,7 @@ namespace PDFPass2.Main
         private readonly Strings _strings;
         private readonly IPdfOperations _pdfOperations;
         private string? _lastGeneratedOutputFile;
+        private (string Input, bool IsLocked)? _committedInspection;
         private bool _closeRequested;
         private const int PwLengthMin = 12;
         private const int PwLengthMax = 24;
@@ -42,20 +43,43 @@ namespace PDFPass2.Main
 
         public Task InputFileChangedAsync() => RunExclusiveAsync(InputFileChangedCoreAsync);
 
+        // Explicit-commit hosts use the same base directory for local-path checks and inspection.
+        public async Task<bool> InspectCommittedInputAsync(string basePath)
+        {
+            var inspected = false;
+            await RunExclusiveAsync(async capturedBase =>
+            {
+                inspected = await InputFileChangedCoreAsync(capturedBase);
+                if (!inspected && string.Equals(_view.OutputFile, _lastGeneratedOutputFile,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    _view.OutputFile = "";
+                    _lastGeneratedOutputFile = null;
+                }
+            }, basePath);
+            return inspected;
+        }
+
+        public void RestoreSuggestedOutputFile()
+        {
+            if (!IsBusy && _committedInspection is { } result && result.Input == _view.InputFile)
+                SetSuggestedOutputFile(result.Input, result.IsLocked);
+        }
+
         public Task ShowSettingsAsync() => RunExclusiveAsync(ShowSettingsCoreAsync);
 
         public Task UnlockAsync(bool recovery = false) => RunExclusiveAsync(basePath => UnlockCoreAsync(basePath, recovery));
 
         public Task LockAsync() => RunExclusiveAsync(LockCoreAsync);
 
-        private async Task RunExclusiveAsync(Func<string, Task> operation)
+        private async Task RunExclusiveAsync(Func<string, Task> operation, string? basePath = null)
         {
             if (IsBusy)
             {
                 return;
             }
 
-            var basePath = Environment.CurrentDirectory;
+            basePath ??= Environment.CurrentDirectory;
             IsBusy = true;
             try
             {
@@ -90,12 +114,13 @@ namespace PDFPass2.Main
             }
         }
 
-        private async Task InputFileChangedCoreAsync(string basePath)
+        private async Task<bool> InputFileChangedCoreAsync(string basePath)
         {
+            _committedInspection = null;
             var input = _model.InputFile = _view.InputFile;
             if (await GetInputLockStatusAsync(input, basePath) is not bool isLocked)
             {
-                return;
+                return false;
             }
 
             if (IsNullOrEmpty(_view.OutputFile)
@@ -106,6 +131,8 @@ namespace PDFPass2.Main
             }
 
             _view.UpdateView(isLocked);
+            _committedInspection = (input, isLocked);
+            return true;
         }
 
         public void GeneratePassword()

@@ -456,6 +456,24 @@
     <data name="LocalPdfSelectionRejected" xml:space="preserve">
         <value>Vyberte miestny súbor PDF. Vzdialené umiestnenia a iné typy súborov nie sú podporované.</value>
     </data>
+    <data name="ApplyPath" xml:space="preserve">
+        <value>Použiť</value>
+    </data>
+    <data name="SelectOutputFolder" xml:space="preserve">
+        <value>Vybrať výstupný priečinok</value>
+    </data>
+    <data name="UseSuggestedOutput" xml:space="preserve">
+        <value>Použiť navrhovaný výstup</value>
+    </data>
+    <data name="ProposedOutput" xml:space="preserve">
+        <value>Navrhovaný výstup</value>
+    </data>
+    <data name="OutputPathRejected" xml:space="preserve">
+        <value>Zadajte platnú miestnu cestu k výstupnému súboru.</value>
+    </data>
+    <data name="EnterOutputFilename" xml:space="preserve">
+        <value>Za vybraný priečinok zadajte názov súboru a potvrďte.</value>
+    </data>
     <data name="LocalPdfSelectionFailed" xml:space="preserve">
         <value>Dialóg na výber súboru sa nepodarilo otvoriť alebo výber nebolo možné prečítať.</value>
     </data>

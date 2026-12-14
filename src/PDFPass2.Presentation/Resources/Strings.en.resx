@@ -456,6 +456,24 @@
     <data name="LocalPdfSelectionRejected" xml:space="preserve">
         <value>Select a local PDF file. Remote locations and other file types are not supported.</value>
     </data>
+    <data name="ApplyPath" xml:space="preserve">
+        <value>Apply</value>
+    </data>
+    <data name="SelectOutputFolder" xml:space="preserve">
+        <value>Choose output folder</value>
+    </data>
+    <data name="UseSuggestedOutput" xml:space="preserve">
+        <value>Use suggested output</value>
+    </data>
+    <data name="ProposedOutput" xml:space="preserve">
+        <value>Proposed output</value>
+    </data>
+    <data name="OutputPathRejected" xml:space="preserve">
+        <value>Enter a valid local output file path.</value>
+    </data>
+    <data name="EnterOutputFilename" xml:space="preserve">
+        <value>Enter a filename after the selected folder, then apply.</value>
+    </data>
     <data name="LocalPdfSelectionFailed" xml:space="preserve">
         <value>The file picker could not open or read the selection.</value>
     </data>

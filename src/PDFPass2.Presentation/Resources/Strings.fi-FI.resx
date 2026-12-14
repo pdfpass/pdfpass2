@@ -456,6 +456,24 @@
     <data name="LocalPdfSelectionRejected" xml:space="preserve">
         <value>Valitse paikallinen PDF-tiedosto. Etäsijainteja ja muita tiedostotyyppejä ei tueta.</value>
     </data>
+    <data name="ApplyPath" xml:space="preserve">
+        <value>Käytä</value>
+    </data>
+    <data name="SelectOutputFolder" xml:space="preserve">
+        <value>Valitse kohdekansio</value>
+    </data>
+    <data name="UseSuggestedOutput" xml:space="preserve">
+        <value>Käytä ehdotettua kohdetta</value>
+    </data>
+    <data name="ProposedOutput" xml:space="preserve">
+        <value>Ehdotettu kohde</value>
+    </data>
+    <data name="OutputPathRejected" xml:space="preserve">
+        <value>Anna kelvollinen paikallinen kohdetiedoston polku.</value>
+    </data>
+    <data name="EnterOutputFilename" xml:space="preserve">
+        <value>Kirjoita valitun kansion perään tiedostonimi ja hyväksy se.</value>
+    </data>
     <data name="LocalPdfSelectionFailed" xml:space="preserve">
         <value>Tiedostonvalitsinta ei voitu avata tai valintaa ei voitu lukea.</value>
     </data>
