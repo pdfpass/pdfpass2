@@ -64,7 +64,7 @@ public sealed class HostLifecycleTests
 
         async Task ExerciseWindowAsync()
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             try
             {
                 await AssertSampleCommandsAsync(mainWindow, view, timeout.Token);
@@ -72,6 +72,7 @@ public sealed class HostLifecycleTests
                 await ConfirmationChecks.RunAsync(mainWindow, timeout.Token);
                 await PasswordPromptChecks.RunAsync(mainWindow, timeout.Token);
                 await SettingsChecks.RunAsync(mainWindow, view, timeout.Token);
+                await PreferencePersistenceChecks.RunAsync(mainWindow, timeout.Token);
 
                 view.SetBusy(true);
                 mainWindow.Close();

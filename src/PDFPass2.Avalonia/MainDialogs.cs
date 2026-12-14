@@ -12,7 +12,7 @@ using PDFPass2.Preferences;
 namespace PDFPass2.Avalonia;
 
 internal sealed class MainDialogs(Window owner, IMainView view, LocalizationService localization,
-    SettingsState settings) : IMainDialogs
+    SettingsState settings, DevelopmentPreferences? preferences = null) : IMainDialogs
 {
     public Task ShowInfoAsync(string message, string? statusMessage = null) =>
         ShowNoticeAsync(localization.Strings.Information, message, statusMessage);
@@ -128,5 +128,5 @@ internal sealed class MainDialogs(Window owner, IMainView view, LocalizationServ
         return dialog.ShowDialog<string?>(owner);
     }
 
-    public Task ShowSettingsAsync() => new SettingsDialog(settings, localization).ShowDialog(owner);
+    public Task ShowSettingsAsync() => new SettingsDialog(settings, localization, preferences ?? new DevelopmentPreferences()).ShowDialog(owner);
 }

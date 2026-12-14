@@ -7,7 +7,6 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using PDFPass2.Localization;
 using PDFPass2.Main;
-using PDFPass2.Preferences;
 
 namespace PDFPass2.Avalonia;
 
@@ -17,12 +16,14 @@ public sealed class MainWindow : Window
     private readonly MainPresenter _presenter;
     private bool _runningCommand;
 
-    public MainWindow()
+    public MainWindow() : this(new DevelopmentPreferences()) { }
+
+    internal MainWindow(DevelopmentPreferences preferences)
     {
-        var settings = new SettingsState { language = "en", always_default_owner_password = false };
+        var settings = preferences.Load();
         var localization = new LocalizationService(settings.language);
         var adapters = new DevelopmentAdapters();
-        var dialogs = new MainDialogs(this, _view, localization, settings);
+        var dialogs = new MainDialogs(this, _view, localization, settings, preferences);
         _presenter = new MainPresenter(_view, new MainModel(), dialogs, adapters, settings, localization, adapters);
 
         DataContext = _view;

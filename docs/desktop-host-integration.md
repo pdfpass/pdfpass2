@@ -43,7 +43,7 @@ Expected filesystem and PDF errors go through the existing dialogs and skip succ
 
 ## Avalonia development-only commands (#24)
 
-Each window creates its own in-memory `SettingsState` and English `LocalizationService`. It doesn't load or save settings, migrate preferences, initialize a native credential store, or accept startup input. The existing JSON, migration, and native credential implementations remain unchanged.
+By default each window creates its own in-memory `SettingsState` and English `LocalizationService`. The opt-in development profile described below can load and save ordinary settings. The host does not migrate preferences, initialize a native credential store, or accept PDF startup input.
 
 | Development action | WinForms behavior reused | Verification |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Each window creates its own in-memory `SettingsState` and English `LocalizationS
 
 On Windows Sandbox (Windows 11 x64, build 26100), WinApp CLI 0.8.0 launched a self-contained Release build. UI Automation verified that the unlocked sample showed `Locked: False` and `sample-locked.pdf`, then the locked sample showed `Locked: True` and `sample-unlocked.pdf`. Title-bar Close dismissed the window, and the guest process was no longer running.
 
-The fake PDF adapter does not read or write files. Lock/unlock/recovery, native file selection and drop, typed paths, startup inputs, output shell actions, and preference or credential storage are unavailable.
+The fake PDF adapter does not read or write files. Lock/unlock/recovery, native file selection and drop, typed paths, startup inputs, output shell actions, and credential storage are unavailable.
 
 Before enabling production commands, accept WinForms workflow and shortcut parity; settle when typed paths are committed, how relative and nonlocal paths are handled, and when generated suggestions can replace user-edited output. Agree on input/output ownership, explicit overwrite and safe publication, and platform-specific output shell policy. Verify preference and migration compatibility and run the existing isolated native credential checks on each supported platform. The fixture preview is not evidence that these production prerequisites are met.
 
@@ -80,7 +80,19 @@ On Windows Sandbox, WinApp CLI 0.8.0 verified both owned previews on a self-cont
 
 The development window routes Settings through `MainPresenter` and shares its in-memory `SettingsState` with the owned modal. The dialog opens with the current algorithm, metadata and permission flags, password confirmation, post-lock flags, and program path and arguments. The controls hold a separate draft until Save. If running a program is enabled, Save requires an existing file; otherwise the dialog stays open and focuses the path field. Cancel, Escape, and title-bar Close leave the state unchanged. The presenter refreshes the main view after the dialog closes.
 
-The development host does not persist preferences, change language or owner-password preferences, browse for an executable, execute the configured program, or enable any post-lock actions. Production persistence, native credential integration, and the native release gates remain prerequisites.
+The settings dialog does not edit language or owner-password preferences, browse for an executable, execute the configured program, or enable any post-lock actions.
+
+### Isolated JSON profiles (#32)
+
+Pass `--development-profile` and a test name (1–48 ASCII letters, digits, hyphens, or underscores) when launching the Avalonia executable. For example:
+
+```text
+dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build -- --development-profile settings-smoke
+```
+
+The same name under the same system temporary directory reuses `<system temp>/PDFPass2-Avalonia-Development/profile-settings-smoke/settings.json`. Use synthetic data; the OS may clean the temporary directory. Omit the option to return to the default in-memory fixture. Neither mode opens the live WinForms preferences, migration marker, or credentials.
+
+The isolated profile loads existing JSON preferences before presenter startup and selects the startup language from that snapshot. A valid Save merges just the edited fields into the latest file and applies the committed snapshot to the shared state. Language changes made by another process are reflected in localization on restart. Missing, corrupt, or unsupported files load existing schema defaults; explicit Save can repair corrupt JSON but cannot overwrite an unsupported schema. An unsuccessful save leaves the draft open for correction or retry. No Registry migration or credential initialization occurs. Production profile activation, native credential integration, and native release gates remain prerequisites.
 
 ## Language switching
 

@@ -7,6 +7,12 @@ namespace PDFPass2.Avalonia;
 
 public sealed class App : Application
 {
+    private readonly DevelopmentPreferences _preferences;
+
+    public App() : this(new DevelopmentPreferences()) { }
+
+    internal App(DevelopmentPreferences preferences) => _preferences = preferences;
+
     public override void Initialize() => Styles.Add(new FluentTheme());
 
     public override void OnFrameworkInitializationCompleted()
@@ -14,7 +20,7 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            desktop.MainWindow = new MainWindow();
+            desktop.MainWindow = new MainWindow(_preferences);
         }
 
         base.OnFrameworkInitializationCompleted();

@@ -13,8 +13,13 @@ namespace PDFPass2.Avalonia;
 
 internal sealed class SettingsDialog : Window
 {
-    public SettingsDialog(SettingsState settings, LocalizationService localization)
+    private bool _saving;
+
+    public SettingsDialog(SettingsState target, LocalizationService localization, DevelopmentPreferences preferences)
     {
+        var baseline = target.SnapshotPreferences();
+        var settings = new SettingsState();
+        settings.ApplyPreferences(baseline);
         var strings = localization.Strings;
         Title = strings.SettingsTitle;
         Width = 520;
@@ -73,8 +78,17 @@ internal sealed class SettingsDialog : Window
 
         var save = new Button { Content = strings.Confirm, IsDefault = true };
         var cancel = new Button { Content = strings.Cancel, IsCancel = true };
-        save.Click += (_, _) =>
+        var saveError = WrappedText(strings.PreferencesSaveFailed);
+        saveError.IsVisible = false;
+        AutomationProperties.SetAutomationId(saveError, "PreferencesSaveError");
+        AutomationProperties.SetLiveSetting(saveError, AutomationLiveSetting.Assertive);
+
+        save.Click += async (_, _) =>
         {
+            if (_saving)
+                return;
+
+            saveError.IsVisible = false;
             if (run.IsChecked == true && !File.Exists(path.Text))
             {
                 pathError.IsVisible = true;
@@ -90,7 +104,28 @@ internal sealed class SettingsDialog : Window
                 apply();
             settings.run_after_file = path.Text ?? string.Empty;
             settings.run_after_arguments = arguments.Text ?? string.Empty;
-            Close();
+
+            var content = (DockPanel)Content!;
+            _saving = true;
+            content.IsEnabled = false;
+            bool saved;
+            try
+            {
+                saved = await preferences.TrySaveAsync(target, baseline, settings.SnapshotPreferences());
+            }
+            finally
+            {
+                _saving = false;
+                content.IsEnabled = true;
+            }
+
+            if (saved)
+                Close();
+            else
+            {
+                saveError.IsVisible = true;
+                save.Focus();
+            }
         };
         cancel.Click += (_, _) => Close();
         Opened += (_, _) => algorithm.Focus();
@@ -104,12 +139,14 @@ internal sealed class SettingsDialog : Window
             Children = { save, cancel }
         };
         DockPanel.SetDock(actions, Dock.Bottom);
+        DockPanel.SetDock(saveError, Dock.Bottom);
         Content = new DockPanel
         {
             Margin = new Thickness(20),
             Children =
             {
                 actions,
+                saveError,
                 new ScrollViewer
                 {
                     MaxHeight = 500,
@@ -117,6 +154,13 @@ internal sealed class SettingsDialog : Window
                 }
             }
         };
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_saving)
+            e.Cancel = true;
     }
 
     private static TextBlock WrappedText(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
