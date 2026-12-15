@@ -63,15 +63,23 @@ jobs:
         timeout-minutes: 5
         shell: bash
         run: |
-          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool libfontconfig1 libice6 libsm6 libx11-6 libxext6 libxrandr2
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool wmctrl openbox libfontconfig1 libice6 libsm6 libx11-6 libxext6 libxrandr2
           dotnet restore src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj --locked-mode
           dotnet build src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-restore
           xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
             set -euo pipefail
+            openbox &
+            WM_PID=$!
+            APP_PID=""
+            cleanup() {
+              if [ -n "$APP_PID" ]; then kill -TERM "$APP_PID" 2>/dev/null || true; fi
+              kill -TERM "$WM_PID" 2>/dev/null || true
+            }
+            trap cleanup EXIT
+            sleep 1
+
             dotnet src/PDFPass2.Avalonia/bin/Release/net10.0/PDFPass2.Avalonia.dll &
             APP_PID=$!
-            cleanup() { kill -TERM "$APP_PID" 2>/dev/null || true; }
-            trap cleanup EXIT
 
             WIN_ID=""
             for _ in $(seq 1 30); do
@@ -81,7 +89,7 @@ jobs:
                 echo "Avalonia host exited prematurely with code $EXIT_CODE"
                 exit 1
               fi
-              WIN_ID=$(xdotool search --onlyvisible --name "." 2>/dev/null | head -n 1 || true)
+              WIN_ID=$(xdotool search --onlyvisible --pid "$APP_PID" --name "PDFPass 2" 2>/dev/null | head -n 1 || true)
               if [ -n "$WIN_ID" ]; then
                 break
               fi
@@ -89,27 +97,28 @@ jobs:
             done
 
             if [ -z "$WIN_ID" ]; then
-              echo "Avalonia main window did not appear within 15s"
+              echo "Avalonia main window (PID=$APP_PID, title=PDFPass 2) did not appear within 15s"
               exit 1
             fi
 
-            echo "Detected visible Avalonia X11 window: $WIN_ID"
-            xdotool windowclose "$WIN_ID"
+            echo "Detected visible Avalonia X11 main window: $WIN_ID (PID=$APP_PID)"
+            wmctrl -i -c "$WIN_ID"
 
             for _ in $(seq 1 20); do
               if ! kill -0 "$APP_PID" 2>/dev/null; then
-                trap - EXIT
                 EXIT_CODE=0
                 wait "$APP_PID" || EXIT_CODE=$?
-                echo "Avalonia host exited with code $EXIT_CODE after window close"
+                APP_PID=""
+                echo "Avalonia host exited with code $EXIT_CODE after WM_DELETE_WINDOW close"
                 exit "$EXIT_CODE"
               fi
               sleep 0.5
             done
 
-            echo "Avalonia host did not exit within 10s after window close"
+            echo "Avalonia host did not exit within 10s after WM_DELETE_WINDOW close"
             exit 1
           '
+
   windows-host:
     name: Windows solution and host tests
     runs-on: windows-2025
