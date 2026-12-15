@@ -76,7 +76,22 @@ jobs:
               kill -TERM "$WM_PID" 2>/dev/null || true
             }
             trap cleanup EXIT
-            sleep 1
+            WM_READY=0
+            for _ in $(seq 1 20); do
+              if ! kill -0 "$WM_PID" 2>/dev/null; then
+                echo "Openbox window manager exited prematurely"
+                exit 1
+              fi
+              if wmctrl -m >/dev/null 2>&1; then
+                WM_READY=1
+                break
+              fi
+              sleep 0.25
+            done
+            if [ "$WM_READY" -ne 1 ]; then
+              echo "Openbox EWMH window manager did not become ready within 5s"
+              exit 1
+            fi
 
             dotnet src/PDFPass2.Avalonia/bin/Release/net10.0/PDFPass2.Avalonia.dll &
             APP_PID=$!
@@ -89,7 +104,7 @@ jobs:
                 echo "Avalonia host exited prematurely with code $EXIT_CODE"
                 exit 1
               fi
-              WIN_ID=$(xdotool search --onlyvisible --pid "$APP_PID" --name "PDFPass 2" 2>/dev/null | head -n 1 || true)
+              WIN_ID=$(xdotool search --all --onlyvisible --pid "$APP_PID" --name "^PDFPass 2$" 2>/dev/null | head -n 1 || true)
               if [ -n "$WIN_ID" ]; then
                 break
               fi
