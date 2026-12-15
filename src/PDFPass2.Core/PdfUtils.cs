@@ -34,17 +34,23 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
 
     private static (PdfLockStatus Status, byte[]? Fingerprint) Inspect(string pdfFilePath, bool fingerprint)
     {
+        PdfReader? pdfReader = null;
         try
         {
-            using var pdfReader = new PdfReader(pdfFilePath);
+            pdfReader = new PdfReader(pdfFilePath);
             using var pdfDocument = new PdfDocument(pdfReader);
-            return pdfReader.IsEncrypted()
-                ? (PdfLockStatus.LockedWithoutOpenPassword, null)
-                : (PdfLockStatus.Unlocked, fingerprint ? Fingerprint(pdfReader) : null);
+            return (pdfReader.IsEncrypted() ? PdfLockStatus.LockedWithoutOpenPassword : PdfLockStatus.Unlocked,
+                fingerprint ? Fingerprint(pdfReader) : null);
         }
         catch (BadPasswordException)
         {
-            return (PdfLockStatus.OpenPasswordRequired, null);
+            // The reader keeps its open source after a password-less open fails.
+            return (PdfLockStatus.OpenPasswordRequired,
+                fingerprint && pdfReader is not null ? Fingerprint(pdfReader) : null);
+        }
+        finally
+        {
+            pdfReader?.Close();
         }
     }
 
@@ -102,6 +108,24 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
         return pdfReader.IsOpenedWithFullPermission();
     }
 
+    public static (bool Correct, bool FullPermissions) CheckInspectedPassword(string path, string password,
+        byte[] expectedFingerprint)
+    {
+        using var reader = new PdfReader(path, new ReaderProperties().SetPassword(Encoding.UTF8.GetBytes(password)));
+        VerifyFingerprint(reader, expectedFingerprint);
+        try
+        {
+            using var document = new PdfDocument(reader);
+            VerifyFingerprint(reader, expectedFingerprint);
+            return (true, reader.IsOpenedWithFullPermission());
+        }
+        catch (BadPasswordException)
+        {
+            VerifyFingerprint(reader, expectedFingerprint);
+            return (false, false);
+        }
+    }
+
     public void WriteLockedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
         string? watermarkText, float? watermarkOpacity = null, bool overwrite = true, byte[]? expectedFingerprint = null)
     {
@@ -110,10 +134,10 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
     }
 
     public void WriteUnlockedPdf(string inputFileName, string outputFileName, string readPassword,
-        bool overwrite = true)
+        bool overwrite = true, byte[]? expectedFingerprint = null)
     {
         WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), readPassword, null,
-            null);
+            null, expectedFingerprint: expectedFingerprint);
     }
 
     public void WriteRecoveredPdf(string inputFileName, string outputFileName, string openPassword,
@@ -135,11 +159,7 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
         bool allowRestrictedAccess = false, byte[]? expectedFingerprint = null)
     {
         var input = Path.GetFullPath(inputFileName);
-        var output = Path.GetFullPath(outputFileName);
-        if (AreEquivalentPaths(input, output))
-        {
-            throw new PdfInputException("Input and output must be different paths.");
-        }
+        var requestedOutput = Path.GetFullPath(outputFileName);
 
         var readerProperties = new ReaderProperties().SetPassword(password is null ? null : Encoding.UTF8.GetBytes(password));
         using var inputReader = new PdfReader(input, readerProperties);
@@ -164,6 +184,9 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
             }
         }
 
+        var output = _fileSystem.GetPublicationPath(requestedOutput);
+        VerifySeparatePaths();
+
         // Stamping needs its own reader. This view uses the original open file and leaves it open when closed.
         using var reader = new PdfReader(inputReader.GetSafeFile().CreateSourceView(), readerProperties);
         if (allowRestrictedAccess)
@@ -176,7 +199,15 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
             using (var document = new PdfDocument(reader, writer))
                 StampPdf(document, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity);
             VerifyFingerprint(inputReader, expectedFingerprint);
+            if (expectedFingerprint is not null)
+                VerifySeparatePaths();
         });
+
+        void VerifySeparatePaths()
+        {
+            if (AreEquivalentPaths(input, output))
+                throw new PdfInputException("Input and output must be different paths.");
+        }
     }
 
     private static void StampPdf(PdfDocument document, string? watermarkText, float watermarkOpacity)

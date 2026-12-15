@@ -58,6 +58,11 @@ internal static class LocalPdfInspectionChecks
             Assert.Throws<NotSupportedException>(() => adapters.Lock(unlocked, unlockedSuggestion, "", null,
                 default, "", 0, false));
             Assert.Throws<NotSupportedException>(() => adapters.Unlock(encrypted, encryptedSuggestion, "", false, true));
+            Assert.Throws<NotSupportedException>(() => adapters.Unlock(encrypted, encryptedSuggestion, "fixture-owner",
+                false, false));
+            Assert.Throws<NotSupportedException>(() => adapters.IsPasswordCorrect(encrypted, "fixture-owner"));
+            Assert.Throws<NotSupportedException>(() =>
+                adapters.IsPasswordWithFullPermissions(encrypted, "fixture-owner"));
             Assert.Throws<NotSupportedException>(() => adapters.OpenFile(unlockedSuggestion));
             Assert.Throws<NotSupportedException>(() => adapters.RevealFile(encryptedSuggestion));
             Assert.Throws<NotSupportedException>(() => adapters.RunCommand("not-run", ""));

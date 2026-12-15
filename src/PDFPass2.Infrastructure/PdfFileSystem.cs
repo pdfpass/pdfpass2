@@ -7,16 +7,23 @@ using PDFPass2.Pdf;
 
 namespace PDFPass2.Infrastructure;
 
-public sealed class PdfFileSystem : IPdfFileSystem
+public sealed class PdfFileSystem(bool checkUnixAliases) : IPdfFileSystem
 {
+    public PdfFileSystem() : this(false) { }
+
     public bool AreEquivalentPaths(string input, string output)
     {
         var fullInput = Path.GetFullPath(input);
         var fullOutput = Path.GetFullPath(output);
-        return OperatingSystem.IsWindows()
-            ? string.Equals(ComparablePath(fullInput), ComparablePath(fullOutput), StringComparison.OrdinalIgnoreCase)
-            : string.Equals(fullInput, fullOutput, StringComparison.Ordinal);
+        if (OperatingSystem.IsWindows())
+            return string.Equals(ComparablePath(fullInput), ComparablePath(fullOutput), StringComparison.OrdinalIgnoreCase);
+
+        return string.Equals(fullInput, fullOutput, StringComparison.Ordinal) ||
+               (checkUnixAliases && UnixPdfPaths.AreSameFile(fullInput, fullOutput));
     }
+
+    public string GetPublicationPath(string output) => checkUnixAliases && !OperatingSystem.IsWindows()
+        ? UnixPdfPaths.ResolveOutputParent(output) : output;
 
     private static string ComparablePath(string path)
     {

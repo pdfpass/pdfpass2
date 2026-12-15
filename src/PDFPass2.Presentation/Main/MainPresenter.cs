@@ -166,20 +166,16 @@ namespace PDFPass2.Main
             var userPassword = _view.UserPassword;
             if (await ValidateInputAsync(basePath) is not { } paths) return;
 
-            if (!recovery && IsNullOrEmpty(userPassword))
-            {
-                await _dialogs.ShowErrorAsync(_strings.NoPasswordEntered);
-                return;
-            }
-
             try
             {
                 var (correct, fullPermissions) = await Task.Run(() =>
+                    _pdfOperations.CheckUnlockPassword(paths.InputFile, userPassword, recovery));
+
+                if (!recovery && IsNullOrEmpty(userPassword))
                 {
-                    var passwordCorrect = _pdfOperations.IsPasswordCorrect(paths.InputFile, userPassword);
-                    return (passwordCorrect, passwordCorrect && (recovery ||
-                        _pdfOperations.IsPasswordWithFullPermissions(paths.InputFile, userPassword)));
-                });
+                    await _dialogs.ShowErrorAsync(_strings.NoPasswordEntered);
+                    return;
+                }
 
                 if (!correct)
                 {
@@ -196,6 +192,11 @@ namespace PDFPass2.Main
                 _view.SetStatus(recovery ? _strings.StatusRecovering : _strings.StatusUnlocking);
                 await Task.Run(() =>
                     _pdfOperations.Unlock(paths.InputFile, paths.OutputFile, userPassword, recovery, paths.Overwrite));
+            }
+            catch (PdfSourceChangedException)
+            {
+                await _dialogs.ShowErrorAsync(_strings.UnlockSourceChanged);
+                return;
             }
             catch (Exception ex)
             {

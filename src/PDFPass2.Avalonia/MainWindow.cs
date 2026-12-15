@@ -33,7 +33,7 @@ public sealed class MainWindow : Window
         var localization = new LocalizationService(settings.language);
         var strings = localization.Strings;
         var adapters = new DevelopmentAdapters(inspectLocalPdf
-            ? new DesktopPdfOperations(new PdfUtils(new PdfFileSystem())) : null, allowLock);
+            ? new DesktopPdfOperations(new PdfUtils(new PdfFileSystem(checkUnixAliases: allowLock))) : null, allowLock);
         var dialogs = new MainDialogs(this, _view, localization, settings, preferences);
         _presenter = new MainPresenter(_view, new MainModel(), dialogs, adapters, settings, localization, adapters,
             allowPostWriteActions: false);
@@ -123,6 +123,7 @@ public sealed class MainWindow : Window
             return Task.CompletedTask;
         });
         reset.IsEnabled = false;
+        Action<bool>? resetPasswords = null;
         var pick = PathButton(strings.SelectLocalPdf, "SelectLocalPdf", PickAndInspectAsync);
         var applyInput = PathButton(strings.ApplyPath, "ApplyInputPath", ApplyInputAsync);
         var pickFolder = PathButton(strings.SelectOutputFolder, "SelectOutputFolder", PickFolderAsync);
@@ -144,22 +145,62 @@ public sealed class MainWindow : Window
                 BusyRow(reset), proposed, outputStatus
             }
         };
-        Action updateLock = () => { };
+        Action updateActions = () => { };
         if (locking is not null)
         {
-            var user = AddPasswordField(panel, strings, strings.UserPassword, "ReadingPassword",
-                nameof(MainViewModel.UserPassword), strings.Generate, _presenter.GeneratePassword);
-            var owner = AddPasswordField(panel, strings, strings.OwnerPassword, "OperationOwnerPassword",
-                nameof(MainViewModel.OwnerPassword), strings.DefaultPassword, _presenter.UseDefaultOwnerPassword);
-            var lockButton = PathButton(strings.Lock, "LockLocalPdf", async () =>
+            var hint = new TextBlock
             {
-                if (!CanLock())
+                Text = strings.DevelopmentUnlockHint, TextWrapping = TextWrapping.Wrap, IsVisible = false
+            };
+            AutomationProperties.SetAutomationId(hint, "LocalPdfUnlockHint");
+            panel.Children.Add(hint);
+            var (_, user, generate, setUserLabel) = AddPasswordField(panel, strings, strings.UserPassword, "ReadingPassword",
+                nameof(MainViewModel.UserPassword), strings.Generate, _presenter.GeneratePassword);
+            var (ownerGroup, owner, _, _) = AddPasswordField(panel, strings, strings.OwnerPassword, "OperationOwnerPassword",
+                nameof(MainViewModel.OwnerPassword), strings.DefaultPassword, _presenter.UseDefaultOwnerPassword);
+            var lockButton = PathButton(strings.Lock, "LockLocalPdf", () => WriteAsync(locked: false));
+            var unlockButton = PathButton(strings.Unlock, "UnlockLocalPdf", () => WriteAsync(locked: true));
+            panel.Children.Add(BusyRow(new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8, Children = { lockButton, unlockButton }
+            }));
+            updateActions = () =>
+            {
+                var locked = _view.IsInputLocked;
+                setUserLabel(locked ? strings.Password : strings.UserPassword);
+                hint.IsVisible = unlockButton.IsVisible = locked;
+                lockButton.IsVisible = generate.IsVisible = ownerGroup.IsVisible = !locked;
+                lockButton.IsEnabled = CanWrite(locked: false);
+                unlockButton.IsEnabled = CanWrite(locked: true);
+            };
+            resetPasswords = clearUserPassword =>
+            {
+                user.RevealPassword = owner.RevealPassword = false;
+                if (clearUserPassword)
+                    _view.UserPassword = "";
+            };
+            updateActions();
+            input.TextChanged += (_, _) => updateActions();
+            output.TextChanged += (_, _) => updateActions();
+
+            // Only the inspected state selects the write action, and only for committed paths.
+            bool CanWrite(bool locked) => _view.IsInputLocked == locked && reset.IsEnabled && locking.HasInspectedSource &&
+                _view.InputFile.Length != 0 && _view.OutputFile.Length != 0 &&
+                (input.Text ?? "") == committedInputText && (output.Text ?? "") == _view.OutputFile;
+
+            async Task WriteAsync(bool locked)
+            {
+                if (!CanWrite(locked))
                     return;
 
-                user.RevealPassword = owner.RevealPassword = false;
+                user.RevealPassword = false;
+                if (!locked)
+                    owner.RevealPassword = false;
                 var path = _view.InputFile;
                 if (!await Task.Run(() => locking.IsCurrentSource(path)))
-                    await dialogs.ShowErrorAsync(strings.LockSourceChanged);
+                    await dialogs.ShowErrorAsync(locked ? strings.UnlockSourceChanged : strings.LockSourceChanged);
+                else if (locked)
+                    await _presenter.UnlockAsync(recovery: false);
                 else
                     await _presenter.LockAsync();
 
@@ -168,16 +209,7 @@ public sealed class MainWindow : Window
                     mode.Text = $"{strings.InspectionLockState}:";
                     reset.IsEnabled = false;
                 }
-            });
-            panel.Children.Add(BusyRow(lockButton));
-            updateLock = () => lockButton.IsEnabled = CanLock();
-            updateLock();
-            input.TextChanged += (_, _) => updateLock();
-            output.TextChanged += (_, _) => updateLock();
-
-            bool CanLock() => reset.IsEnabled && locking.HasInspectedSource && !_view.IsInputLocked &&
-                _view.InputFile.Length != 0 && _view.OutputFile.Length != 0 &&
-                (input.Text ?? "") == committedInputText && (output.Text ?? "") == _view.OutputFile;
+            }
         }
         panel.Children.Add(settingsButton);
         _view.PropertyChanged += (_, args) =>
@@ -189,7 +221,12 @@ public sealed class MainWindow : Window
                     output.Text = _view.OutputFile;
                 lastOutput = _view.OutputFile;
             }
-            updateLock();
+            else if (args.PropertyName == nameof(MainViewModel.IsInputLocked) && _view.IsInputLocked)
+            {
+                // A lock reading-password draft is not an unlock credential.
+                resetPasswords?.Invoke(true);
+            }
+            updateActions();
         };
         WirePathKeys(input, ApplyInputAsync, () => input.Text = committedInputText);
         WirePathKeys(output, ApplyOutputAsync, () =>
@@ -262,6 +299,8 @@ public sealed class MainWindow : Window
 
         async Task CommitInputAsync(string display, string? path, string basePath)
         {
+            // Reapplying the same path can inspect another file; don't carry the unlock credential over.
+            resetPasswords?.Invoke(_view.IsInputLocked);
             _view.SetStatus("");
             input.Text = committedInputText = display;
             selected.Text = $"{strings.InputFile}: {display}";
@@ -327,12 +366,21 @@ public sealed class MainWindow : Window
             output.Text = path;
             outputStatus.Text = "";
         }
+
+        string? ResolveOutput(string draft, string basePath)
+        {
+            var path = LocalPdfSelection.ResolveLocalPath(draft, basePath);
+            // The shared presenter trims paths at write time. Never commit an output it would redirect.
+            return path is not null && (locking is null || path == path.Trim()) && !Directory.Exists(path)
+                ? path : null;
+        }
     }
 
-    private TextBox AddPasswordField(Panel panel, Strings strings, string label, string id, string property,
-        string actionLabel, Action action)
+    private (StackPanel Group, TextBox Field, Button Action, Action<string> SetLabel) AddPasswordField(
+        Panel panel, Strings strings, string label, string id, string property, string actionLabel, Action action)
     {
         var field = PathField(label, id);
+        var fieldLabel = new TextBlock { Text = label };
         field.PasswordChar = '*';
         field.IsUndoEnabled = false;
         field.Bind(TextBox.TextProperty, new ReflectionBinding(property) { Mode = BindingMode.TwoWay });
@@ -354,21 +402,30 @@ public sealed class MainWindow : Window
             return Task.CompletedTask;
         });
         AutomationProperties.SetAutomationId(apply, $"{id}Action");
-        panel.Children.Add(new TextBlock { Text = label });
-        panel.Children.Add(field);
-        panel.Children.Add(CommandRow(reveal, apply));
-        return field;
+        var group = new StackPanel { Spacing = 8 };
+        group.Children.Add(fieldLabel);
+        group.Children.Add(field);
+        group.Children.Add(CommandRow(reveal, apply));
+        panel.Children.Add(group);
+        return (group, field, apply, SetLabel);
+
+        void SetLabel(string text)
+        {
+            if (fieldLabel.Text == text)
+                return;
+
+            fieldLabel.Text = text;
+            AutomationProperties.SetName(field, text);
+            UpdateRevealLabel();
+        }
 
         void UpdateRevealLabel()
         {
             var text = field.RevealPassword ? strings.HidePassword : strings.ShowPassword;
             reveal.Content = text;
-            AutomationProperties.SetName(reveal, $"{text} — {label}");
+            AutomationProperties.SetName(reveal, $"{text} — {fieldLabel.Text}");
         }
     }
-
-    private static string? ResolveOutput(string draft, string basePath) =>
-        LocalPdfSelection.ResolveLocalPath(draft, basePath) is { } path && !Directory.Exists(path) ? path : null;
 
     private static TextBox PathField(string label, string id)
     {

@@ -9,6 +9,14 @@ public interface IPdfOperations
     bool IsPasswordCorrect(string inputFile, string password);
     bool IsPasswordWithFullPermissions(string inputFile, string password);
 
+    (bool Correct, bool FullPermissions) CheckUnlockPassword(string inputFile, string password, bool recovery)
+    {
+        if (!recovery && string.IsNullOrEmpty(password))
+            return (false, false);
+        var correct = IsPasswordCorrect(inputFile, password);
+        return (correct, correct && (recovery || IsPasswordWithFullPermissions(inputFile, password)));
+    }
+
     void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,
         PdfLockOptions options, string watermarkText, float watermarkOpacity, bool overwrite);
 

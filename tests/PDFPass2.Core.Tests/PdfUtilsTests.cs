@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Pdf;
@@ -118,16 +120,19 @@ public sealed class PdfUtilsTests : IDisposable
         Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
     }
 
-    [Fact]
-    public void RejectsInvalidInputBeforeOpeningTheOutput()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RejectsInvalidInputBeforeOpeningTheOutput(bool checkUnixAliases)
     {
+        var writer = new PdfUtils(new PdfFileSystem(checkUnixAliases));
         var plain = CreatePdf();
         var ownerOnly = CreateProtectedPdf(userPassword: null);
         var output = FilePath(Path.Combine("missing", "output.pdf"));
 
-        Assert.Throws<PdfInputException>(() => pdf.WriteUnlockedPdf(plain, output, OWNER_PASSWORD));
-        Assert.Throws<PdfInputException>(() => pdf.WriteLockedPdf(ownerOnly, output, new WriterProperties(), ""));
-        Assert.Throws<BadPasswordException>(() => pdf.WriteUnlockedPdf(ownerOnly, output, WRONG_PASSWORD));
+        Assert.Throws<PdfInputException>(() => writer.WriteUnlockedPdf(plain, output, OWNER_PASSWORD));
+        Assert.Throws<PdfInputException>(() => writer.WriteLockedPdf(ownerOnly, output, new WriterProperties(), ""));
+        Assert.Throws<BadPasswordException>(() => writer.WriteUnlockedPdf(ownerOnly, output, WRONG_PASSWORD));
     }
 
     [Fact]
@@ -137,6 +142,99 @@ public sealed class PdfUtilsTests : IDisposable
         Assert.Equal(PdfLockStatus.LockedWithoutOpenPassword,
             PdfUtils.GetLockStatus(CreateProtectedPdf(userPassword: null)));
         Assert.Equal(PdfLockStatus.OpenPasswordRequired, PdfUtils.GetLockStatus(CreateProtectedPdf(USER_PASSWORD)));
+    }
+
+    [Fact]
+    public void InspectionFingerprintsTheInspectedBytesOfEveryLockStatus()
+    {
+        var plain = CreatePdf();
+        var ownerOnly = CreatePdf("owner-only.pdf", LockFlags(userPassword: null));
+        var openPassword = CreatePdf("open-password.pdf", LockFlags(USER_PASSWORD));
+
+        foreach (var (path, status) in new[]
+                 {
+                     (plain, PdfLockStatus.Unlocked),
+                     (ownerOnly, PdfLockStatus.LockedWithoutOpenPassword),
+                     (openPassword, PdfLockStatus.OpenPasswordRequired)
+                 })
+        {
+            var (inspected, fingerprint) = PdfUtils.InspectForLock(path);
+            Assert.Equal(status, inspected);
+            Assert.Equal(status, PdfUtils.GetLockStatus(path));
+            Assert.Equal(SHA256.HashData(File.ReadAllBytes(path)), fingerprint);
+        }
+    }
+
+    [Fact]
+    public void UnlockingRejectsAChangedSourceBeforeWriting()
+    {
+        var input = CreateProtectedPdf(USER_PASSWORD);
+        var output = FilePath("unlocked.pdf");
+        var existing = FilePath("existing.pdf");
+        File.WriteAllText(existing, "existing content");
+        var (_, fingerprint) = PdfUtils.InspectForLock(input);
+        Assert.NotNull(fingerprint);
+
+        pdf.WriteUnlockedPdf(input, output, OWNER_PASSWORD, overwrite: false, fingerprint);
+        AssertPlainPdf(output);
+
+        File.Copy(CreatePdf("replacement.pdf", LockFlags("another user")), input, overwrite: true);
+        var changed = File.ReadAllBytes(input);
+        Assert.Throws<PdfSourceChangedException>(() =>
+            pdf.WriteUnlockedPdf(input, existing, OWNER_PASSWORD, overwrite: true, fingerprint));
+        Assert.Equal("existing content", File.ReadAllText(existing));
+        Assert.Equal(changed, File.ReadAllBytes(input));
+        Assert.Equal(4, Directory.GetFileSystemEntries(directory.FullName).Length);
+    }
+
+    [Fact]
+    public void UnlockingRechecksUnixFileIdentityBeforePublishing()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+
+        var input = CreateProtectedPdf(USER_PASSWORD);
+        var original = File.ReadAllBytes(input);
+        var output = FilePath("destination.pdf");
+        File.WriteAllText(output, "existing destination");
+        var (_, fingerprint) = PdfUtils.InspectForLock(input);
+        var filesystem = new ChangeDestinationDuringStaging(path =>
+        {
+            File.Delete(path);
+            File.CreateSymbolicLink(path, input);
+        });
+
+        Assert.Throws<PdfInputException>(() => new PdfUtils(filesystem)
+            .WriteUnlockedPdf(input, output, OWNER_PASSWORD, overwrite: true, fingerprint));
+
+        Assert.Equal(original, File.ReadAllBytes(input));
+        Assert.Equal(input, new FileInfo(output).LinkTarget);
+        Assert.Empty(directory.EnumerateFiles(".pdfpass-*.tmp"));
+    }
+
+    [Fact]
+    public void LinuxPublicationPathRejectsSymlinkParentWithInvalidUtf8()
+    {
+        if (!OperatingSystem.IsLinux())
+            return;
+
+        // The managed path APIs cannot create directory names with invalid UTF-8 bytes.
+        byte[] nativeParent = [.. Encoding.UTF8.GetBytes(FilePath("parent-")), 0xff, 0];
+        var alias = FilePath("parent-link");
+        Assert.Equal(0, MakeDirectory(nativeParent, 0x1c0)); // 0700
+        try
+        {
+            Assert.Equal(0, MakeSymlink(nativeParent, alias));
+            Assert.True(Directory.Exists(alias));
+
+            var filesystem = new PdfFileSystem(checkUnixAliases: true);
+            var error = Assert.Throws<IOException>(() => filesystem.GetPublicationPath(Path.Combine(alias, "output.pdf")));
+            Assert.Contains("not valid UTF-8", error.Message);
+        }
+        finally
+        {
+            Assert.Equal(0, RemoveDirectory(nativeParent));
+        }
     }
 
     [Fact]
@@ -179,4 +277,28 @@ public sealed class PdfUtilsTests : IDisposable
         new WriterProperties().SetStandardEncryption(
             userPassword is null ? null : Encoding.UTF8.GetBytes(userPassword), Encoding.UTF8.GetBytes(OWNER_PASSWORD),
             0, EncryptionConstants.ENCRYPTION_AES_256);
+
+    [DllImport("libc", EntryPoint = "mkdir")]
+    private static extern int MakeDirectory(byte[] path, uint mode);
+
+    [DllImport("libc", EntryPoint = "symlink")]
+    private static extern int MakeSymlink(byte[] target, [MarshalAs(UnmanagedType.LPUTF8Str)] string link);
+
+    [DllImport("libc", EntryPoint = "rmdir")]
+    private static extern int RemoveDirectory(byte[] path);
+
+    private sealed class ChangeDestinationDuringStaging(Action<string> change) : IPdfFileSystem
+    {
+        private readonly PdfFileSystem _inner = new(checkUnixAliases: true);
+
+        public bool AreEquivalentPaths(string input, string output) => _inner.AreEquivalentPaths(input, output);
+        public string GetPublicationPath(string output) => _inner.GetPublicationPath(output);
+
+        public void WriteStaged(string output, bool overwrite, Action<Stream> write) =>
+            _inner.WriteStaged(output, overwrite, stream =>
+            {
+                change(output);
+                write(stream);
+            });
+    }
 }

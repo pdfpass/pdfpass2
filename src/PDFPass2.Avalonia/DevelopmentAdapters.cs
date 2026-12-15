@@ -12,7 +12,7 @@ internal sealed class DevelopmentAdapters(DesktopPdfOperations? localPdf = null,
     internal const string UnlockedSample = "sample.pdf";
     internal const string LockedSample = "sample-locked.pdf";
 
-    private (string Path, byte[] Fingerprint)? _inspectedSource;
+    private (string Path, PdfLockStatus Status, byte[] Fingerprint)? _inspectedSource;
 
     internal bool HasInspectedSource => _inspectedSource.HasValue;
 
@@ -26,7 +26,7 @@ internal sealed class DevelopmentAdapters(DesktopPdfOperations? localPdf = null,
         _inspectedSource = null;
         var (status, fingerprint) = PdfUtils.InspectForLock(inputFile);
         if (fingerprint is not null)
-            _inspectedSource = (inputFile, fingerprint);
+            _inspectedSource = (inputFile, status, fingerprint);
         return status != PdfLockStatus.Unlocked;
     }
 
@@ -47,14 +47,43 @@ internal sealed class DevelopmentAdapters(DesktopPdfOperations? localPdf = null,
 
     public bool AreEquivalentPaths(string inputFile, string outputFile) => allowLock && localPdf is not null
         ? localPdf.AreEquivalentPaths(inputFile, outputFile) : throw Unavailable();
-    public bool IsPasswordCorrect(string inputFile, string password) => throw Unavailable();
-    public bool IsPasswordWithFullPermissions(string inputFile, string password) => throw Unavailable();
+
+    public bool IsPasswordCorrect(string inputFile, string password) =>
+        CheckUnlockPassword(inputFile, password, recovery: false).Correct;
+
+    public bool IsPasswordWithFullPermissions(string inputFile, string password) =>
+        CheckUnlockPassword(inputFile, password, recovery: false).FullPermissions;
+
+    public (bool Correct, bool FullPermissions) CheckUnlockPassword(string inputFile, string password, bool recovery)
+    {
+        if (recovery)
+            throw Unavailable();
+        var (_, fingerprint) = InspectedLocked(inputFile);
+        try
+        {
+            var result = PdfUtils.CheckInspectedPassword(inputFile, password, fingerprint);
+            // The open reader can still refer to the inspected inode after the path has been replaced.
+            if (!IsCurrentSource(inputFile))
+                throw new PdfSourceChangedException();
+            return result;
+        }
+        catch (PdfSourceChangedException)
+        {
+            _inspectedSource = null;
+            throw;
+        }
+        catch (Exception) when (!IsCurrentSource(inputFile))
+        {
+            throw new PdfSourceChangedException();
+        }
+    }
+
     public void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,
         PdfLockOptions options, string watermarkText, float watermarkOpacity, bool overwrite)
     {
         if (!allowLock || localPdf is null || !string.IsNullOrEmpty(watermarkText))
             throw Unavailable();
-        if (_inspectedSource is not { } source || source.Path != inputFile)
+        if (_inspectedSource is not { Status: PdfLockStatus.Unlocked } source || source.Path != inputFile)
             throw new PdfSourceChangedException();
 
         try
@@ -72,12 +101,43 @@ internal sealed class DevelopmentAdapters(DesktopPdfOperations? localPdf = null,
             throw new PdfSourceChangedException();
         }
     }
-    public void Unlock(string inputFile, string outputFile, string password, bool recovery, bool overwrite) =>
-        throw Unavailable();
+
+    public void Unlock(string inputFile, string outputFile, string password, bool recovery, bool overwrite)
+    {
+        // Recovery stays unavailable even in the opted-in real workflow.
+        if (recovery || !allowLock || localPdf is null)
+            throw Unavailable();
+        var (_, fingerprint) = InspectedLocked(inputFile);
+
+        try
+        {
+            // The standard path has no recovery branch.
+            localPdf.UnlockStandard(inputFile, outputFile, password, overwrite, fingerprint);
+        }
+        catch (PdfSourceChangedException)
+        {
+            _inspectedSource = null;
+            throw;
+        }
+        catch (Exception) when (!IsCurrentSource(inputFile))
+        {
+            throw new PdfSourceChangedException();
+        }
+    }
 
     public void RunCommand(string fileName, string arguments) => throw Unavailable();
     public void OpenFile(string path) => throw Unavailable();
     public void RevealFile(string path) => throw Unavailable();
+
+    // Standard unlocking only checks passwords for, and writes, the inspected locked source.
+    private (string Path, byte[] Fingerprint) InspectedLocked(string inputFile)
+    {
+        if (!allowLock || localPdf is null)
+            throw Unavailable();
+        if (_inspectedSource is not { Status: not PdfLockStatus.Unlocked } source || source.Path != inputFile)
+            throw new PdfSourceChangedException();
+        return (source.Path, source.Fingerprint);
+    }
 
     private static NotSupportedException Unavailable() =>
         new("This operation is not available in the Avalonia development host.");
