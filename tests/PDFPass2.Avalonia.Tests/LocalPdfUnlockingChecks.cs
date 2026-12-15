@@ -67,7 +67,7 @@ internal static class LocalPdfUnlockingChecks
         var originalSource = File.ReadAllBytes(source);
         string? createOnUnlock = null;
         var statuses = new List<string>();
-        var completedOutputs = new List<bool>();
+        var completedOutputs = new List<string>();
         view.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName != nameof(MainViewModel.Status))
@@ -79,7 +79,10 @@ internal static class LocalPdfUnlockingChecks
                 File.WriteAllBytes(late, Sentinel);
             }
             else if (view.Status == strings.StatusCompleted)
-                completedOutputs.Add(File.Exists(view.OutputFile));
+            {
+                CheckUnlocked(view.OutputFile, view.InputFile == source ? 3 : 1);
+                completedOutputs.Add(view.OutputFile);
+            }
             statuses.Add(view.Status);
         };
         window.Show();
@@ -187,6 +190,26 @@ internal static class LocalPdfUnlockingChecks
             await Idle();
             Assert.Equal(originalSource, File.ReadAllBytes(source));
 
+            if (!OperatingSystem.IsWindows())
+            {
+                // The same directory entry through a symlinked parent must not even prompt for overwrite.
+                var alias = Path.Combine(directory.FullName, "alias");
+                Directory.CreateSymbolicLink(alias, directory.FullName);
+                try
+                {
+                    await CommitOutput(Path.Combine(alias, "source.pdf"));
+                    Click(unlockButton);
+                    ClickDialog(await Dialog(strings.ErrorTitle, strings.SourceAndDestinationSame), strings.DialogOk);
+                    await Idle();
+                    Assert.Equal(originalSource, File.ReadAllBytes(source));
+                }
+                finally
+                {
+                    Directory.Delete(alias);
+                }
+                Assert.Empty(Staging());
+            }
+
             // A destination that appears after the absent-file check is never replaced.
             var late = Path.Combine(directory.FullName, "late.pdf");
             await CommitOutput(late);
@@ -226,9 +249,12 @@ internal static class LocalPdfUnlockingChecks
             var existing = Path.Combine(directory.FullName, "existing.pdf");
             File.WriteAllBytes(existing, Sentinel);
             await CommitOutput(existing);
+            await EnterAsync(OwnerPassword);
             Click(unlockButton);
             overwrite = await Dialog(strings.Warning, strings.ConfirmOverwriteFile);
-            WriteLocked(source, ReaderPassword, 1);
+            var replacement = Path.Combine(directory.FullName, "replacement.pdf");
+            WriteLocked(replacement, ReaderPassword, 1, ownerPassword: "synthetic replacement owner");
+            File.Move(replacement, source, overwrite: true);
             replaced = File.ReadAllBytes(source);
             ClickDialog(overwrite, strings.DialogReplace);
             ClickDialog(await Dialog(strings.ErrorTitle, strings.UnlockSourceChanged), strings.DialogOk);
@@ -269,24 +295,23 @@ internal static class LocalPdfUnlockingChecks
             // Recovery, other sources and shell actions stay refused even for an inspected locked source.
             var adapters = new DevelopmentAdapters(new DesktopPdfOperations(new PdfUtils(new PdfFileSystem())),
                 allowLock: true);
-            Assert.True(adapters.IsLocked(source));
-            Assert.True(adapters.IsPasswordWithFullPermissions(source, OwnerPassword));
+            Assert.True(adapters.IsLocked(ownerOnly));
+            Assert.True(adapters.IsPasswordWithFullPermissions(ownerOnly, OwnerPassword));
             Assert.Throws<NotSupportedException>(() =>
-                adapters.Unlock(source, late, OwnerPassword, recovery: true, overwrite: false));
+                adapters.Unlock(ownerOnly, late, OwnerPassword, recovery: true, overwrite: false));
             Assert.Throws<NotSupportedException>(() =>
-                adapters.Unlock(source, late, OwnerPassword, recovery: true, overwrite: true));
+                adapters.Unlock(ownerOnly, late, OwnerPassword, recovery: true, overwrite: true));
             Assert.Throws<PdfSourceChangedException>(() =>
-                adapters.Unlock(ownerOnly, late, OwnerPassword, recovery: false, overwrite: false));
+                adapters.Unlock(source, late, OwnerPassword, recovery: false, overwrite: false));
             Assert.Throws<PdfSourceChangedException>(() =>
-                adapters.Lock(source, late, "", DefaultOwner, default, "", 0, false));
+                adapters.Lock(ownerOnly, late, "", DefaultOwner, default, "", 0, false));
             Assert.Throws<NotSupportedException>(() => adapters.OpenFile(late));
             Assert.Throws<NotSupportedException>(() => adapters.RevealFile(late));
             Assert.Throws<NotSupportedException>(() => adapters.RunCommand("not-run", ""));
             Assert.Equal(Sentinel, File.ReadAllBytes(late));
 
             // Completion is reported only after publication.
-            Assert.Equal(3, completedOutputs.Count);
-            Assert.All(completedOutputs, Assert.True);
+            Assert.Equal([unlocked, unlocked, ownerOnlyUnlocked], completedOutputs);
 
             // Nothing was persisted, leaked or left behind.
             Assert.Equal(preferences, File.ReadAllBytes(settingsPath));
@@ -386,9 +411,9 @@ internal static class LocalPdfUnlockingChecks
 
     private static bool Contains(byte[] haystack, byte[] needle) => haystack.AsSpan().IndexOf(needle) >= 0;
 
-    private static void WriteLocked(string path, string? userPassword, int pages)
+    private static void WriteLocked(string path, string? userPassword, int pages, string ownerPassword = OwnerPassword)
     {
-        var properties = PdfUtils.CreateLockWriterProperties(userPassword, OwnerPassword,
+        var properties = PdfUtils.CreateLockWriterProperties(userPassword, ownerPassword,
             EncryptionConstants.ALLOW_PRINTING, EncryptionConstants.ENCRYPTION_AES_128);
         using var document = new PdfDocument(new PdfWriter(path, properties));
         for (var i = 1; i <= pages; i++)

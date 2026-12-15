@@ -77,6 +77,7 @@ public sealed class HostLifecycleTests
                 await LocalPdfInspectionChecks.RunAsync(mainWindow, timeout.Token);
                 await LocalPdfLockingChecks.RunAsync(timeout.Token);
                 await LocalPdfUnlockingChecks.RunAsync(timeout.Token);
+                await LocalPdfInputSafetyChecks.RunAsync(timeout.Token);
 
                 view.SetBusy(true);
                 mainWindow.Close();

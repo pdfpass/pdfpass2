@@ -48,16 +48,34 @@ internal sealed class DevelopmentAdapters(DesktopPdfOperations? localPdf = null,
     public bool AreEquivalentPaths(string inputFile, string outputFile) => allowLock && localPdf is not null
         ? localPdf.AreEquivalentPaths(inputFile, outputFile) : throw Unavailable();
 
-    public bool IsPasswordCorrect(string inputFile, string password)
-    {
-        InspectedLocked(inputFile);
-        return localPdf!.IsPasswordCorrect(inputFile, password);
-    }
+    public bool IsPasswordCorrect(string inputFile, string password) =>
+        CheckUnlockPassword(inputFile, password, recovery: false).Correct;
 
-    public bool IsPasswordWithFullPermissions(string inputFile, string password)
+    public bool IsPasswordWithFullPermissions(string inputFile, string password) =>
+        CheckUnlockPassword(inputFile, password, recovery: false).FullPermissions;
+
+    public (bool Correct, bool FullPermissions) CheckUnlockPassword(string inputFile, string password, bool recovery)
     {
-        InspectedLocked(inputFile);
-        return localPdf!.IsPasswordWithFullPermissions(inputFile, password);
+        if (recovery)
+            throw Unavailable();
+        var (_, fingerprint) = InspectedLocked(inputFile);
+        try
+        {
+            var result = PdfUtils.CheckInspectedPassword(inputFile, password, fingerprint);
+            // The open reader can still refer to the inspected inode after the path has been replaced.
+            if (!IsCurrentSource(inputFile))
+                throw new PdfSourceChangedException();
+            return result;
+        }
+        catch (PdfSourceChangedException)
+        {
+            _inspectedSource = null;
+            throw;
+        }
+        catch (Exception) when (!IsCurrentSource(inputFile))
+        {
+            throw new PdfSourceChangedException();
+        }
     }
 
     public void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,

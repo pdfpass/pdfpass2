@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Resources;
 using System.Threading.Tasks;
 using PDFPass2.Localization;
+using PDFPass2.Resources;
 using Xunit;
 
 namespace PDFPass2.Presentation.Tests;
@@ -22,18 +24,20 @@ public sealed class LocalizationServiceTests
     }
 
     [Theory]
+    [InlineData("")]
     [InlineData("en")]
     [InlineData("cs-CZ")]
     [InlineData("fi-FI")]
     [InlineData("sk-SK")]
     public void LocalizedUnlockingWorkflowStringsExistInEveryLanguage(string language)
     {
-        var strings = new LocalizationService(language).Strings;
-
-        Assert.NotEqual("[MissingResource]", strings.UnlockSourceChanged);
-        Assert.NotEqual("[MissingResource]", strings.DevelopmentUnlockHint);
-        Assert.Contains("unlocking", new LocalizationService("en").Strings.DevelopmentLockDescription);
-        Assert.NotEqual("[MissingResource]", strings.DevelopmentLockDescription);
+        var manager = new ResourceManager("PDFPass2.Resources.Strings", typeof(Strings).Assembly);
+        var resources = manager.GetResourceSet(CultureInfo.GetCultureInfo(language), createIfNotExists: true,
+            tryParents: false);
+        Assert.NotNull(resources);
+        Assert.False(string.IsNullOrWhiteSpace(resources.GetString(nameof(Strings.UnlockSourceChanged))));
+        Assert.False(string.IsNullOrWhiteSpace(resources.GetString(nameof(Strings.DevelopmentUnlockHint))));
+        Assert.False(string.IsNullOrWhiteSpace(resources.GetString(nameof(Strings.DevelopmentLockDescription))));
     }
 
     [Fact]

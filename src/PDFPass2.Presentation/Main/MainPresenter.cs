@@ -166,20 +166,16 @@ namespace PDFPass2.Main
             var userPassword = _view.UserPassword;
             if (await ValidateInputAsync(basePath) is not { } paths) return;
 
-            if (!recovery && IsNullOrEmpty(userPassword))
-            {
-                await _dialogs.ShowErrorAsync(_strings.NoPasswordEntered);
-                return;
-            }
-
             try
             {
                 var (correct, fullPermissions) = await Task.Run(() =>
+                    _pdfOperations.CheckUnlockPassword(paths.InputFile, userPassword, recovery));
+
+                if (!recovery && IsNullOrEmpty(userPassword))
                 {
-                    var passwordCorrect = _pdfOperations.IsPasswordCorrect(paths.InputFile, userPassword);
-                    return (passwordCorrect, passwordCorrect && (recovery ||
-                        _pdfOperations.IsPasswordWithFullPermissions(paths.InputFile, userPassword)));
-                });
+                    await _dialogs.ShowErrorAsync(_strings.NoPasswordEntered);
+                    return;
+                }
 
                 if (!correct)
                 {

@@ -108,6 +108,24 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
         return pdfReader.IsOpenedWithFullPermission();
     }
 
+    public static (bool Correct, bool FullPermissions) CheckInspectedPassword(string path, string password,
+        byte[] expectedFingerprint)
+    {
+        using var reader = new PdfReader(path, new ReaderProperties().SetPassword(Encoding.UTF8.GetBytes(password)));
+        VerifyFingerprint(reader, expectedFingerprint);
+        try
+        {
+            using var document = new PdfDocument(reader);
+            VerifyFingerprint(reader, expectedFingerprint);
+            return (true, reader.IsOpenedWithFullPermission());
+        }
+        catch (BadPasswordException)
+        {
+            VerifyFingerprint(reader, expectedFingerprint);
+            return (false, false);
+        }
+    }
+
     public void WriteLockedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
         string? watermarkText, float? watermarkOpacity = null, bool overwrite = true, byte[]? expectedFingerprint = null)
     {
@@ -141,11 +159,8 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
         bool allowRestrictedAccess = false, byte[]? expectedFingerprint = null)
     {
         var input = Path.GetFullPath(inputFileName);
-        var output = Path.GetFullPath(outputFileName);
-        if (AreEquivalentPaths(input, output))
-        {
-            throw new PdfInputException("Input and output must be different paths.");
-        }
+        var output = _fileSystem.GetPublicationPath(Path.GetFullPath(outputFileName));
+        VerifySeparatePaths();
 
         var readerProperties = new ReaderProperties().SetPassword(password is null ? null : Encoding.UTF8.GetBytes(password));
         using var inputReader = new PdfReader(input, readerProperties);
@@ -182,7 +197,15 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
             using (var document = new PdfDocument(reader, writer))
                 StampPdf(document, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity);
             VerifyFingerprint(inputReader, expectedFingerprint);
+            if (expectedFingerprint is not null)
+                VerifySeparatePaths();
         });
+
+        void VerifySeparatePaths()
+        {
+            if (AreEquivalentPaths(input, output))
+                throw new PdfInputException("Input and output must be different paths.");
+        }
     }
 
     private static void StampPdf(PdfDocument document, string? watermarkText, float watermarkOpacity)

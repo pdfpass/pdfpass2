@@ -184,6 +184,31 @@ public sealed class PdfUtilsTests : IDisposable
     }
 
     [Fact]
+    public void UnlockingRechecksUnixFileIdentityBeforePublishing()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+
+        var input = CreateProtectedPdf(USER_PASSWORD);
+        var original = File.ReadAllBytes(input);
+        var output = FilePath("destination.pdf");
+        File.WriteAllText(output, "existing destination");
+        var (_, fingerprint) = PdfUtils.InspectForLock(input);
+        var filesystem = new ChangeDestinationDuringStaging(path =>
+        {
+            File.Delete(path);
+            File.CreateSymbolicLink(path, input);
+        });
+
+        Assert.Throws<PdfInputException>(() => new PdfUtils(filesystem)
+            .WriteUnlockedPdf(input, output, OWNER_PASSWORD, overwrite: true, fingerprint));
+
+        Assert.Equal(original, File.ReadAllBytes(input));
+        Assert.Equal(input, new FileInfo(output).LinkTarget);
+        Assert.Empty(directory.EnumerateFiles(".pdfpass-*.tmp"));
+    }
+
+    [Fact]
     public void WriterFailurePreservesExistingOutputAndCleansUpTemporaryOutput()
     {
         var input = CreatePdf();
@@ -223,4 +248,19 @@ public sealed class PdfUtilsTests : IDisposable
         new WriterProperties().SetStandardEncryption(
             userPassword is null ? null : Encoding.UTF8.GetBytes(userPassword), Encoding.UTF8.GetBytes(OWNER_PASSWORD),
             0, EncryptionConstants.ENCRYPTION_AES_256);
+
+    private sealed class ChangeDestinationDuringStaging(Action<string> change) : IPdfFileSystem
+    {
+        private readonly PdfFileSystem _inner = new(checkUnixAliases: true);
+
+        public bool AreEquivalentPaths(string input, string output) => _inner.AreEquivalentPaths(input, output);
+        public string GetPublicationPath(string output) => _inner.GetPublicationPath(output);
+
+        public void WriteStaged(string output, bool overwrite, Action<Stream> write) =>
+            _inner.WriteStaged(output, overwrite, stream =>
+            {
+                change(output);
+                write(stream);
+            });
+    }
 }
