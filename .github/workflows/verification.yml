@@ -17,7 +17,7 @@ concurrency:
 jobs:
   review-gate:
     name: Kilo review gate
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -32,14 +32,9 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          IS_DRAFT: ${{ github.event.pull_request.draft }}
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$IS_DRAFT" = "true" ]; then
-            echo "Draft PR detected (docs/remote-native-verification.md): allowing Verification CI on draft; Kilo review gate will enforce on ready_for_review."
-            exit 0
-          fi
           node - <<'EOF'
           const assert = require("assert");
           const { execFileSync } = require("child_process");
@@ -58,18 +53,20 @@ jobs:
             const hasNoMaterial = /Overall:\s*NO MATERIAL FINDINGS/i.test(top);
             const hasAddressBeforeMerge = /Address before merge/i.test(top);
             const hasMaterial = /Overall:\s*MATERIAL FINDINGS/i.test(top);
-            const hasNonZeroCritical = /CRITICAL[^0-9]*([1-9]\d*)/i.test(top);
-            const hasNonZeroWarning = /WARNING[^0-9]*([1-9]\d*)/i.test(top);
-            const ok = hasCandidateSha && hasNoIssues && hasNoMaterial && !hasAddressBeforeMerge && !hasMaterial && !hasNonZeroCritical && !hasNonZeroWarning;
-            return { ok, hasCandidateSha, hasNoIssues, hasNoMaterial, hasAddressBeforeMerge, hasMaterial, hasNonZeroCritical, hasNonZeroWarning };
+            const hasNonZeroCritical = /(?:^|\|)\s*CRITICAL\s*[:|]\s*[1-9]\d*\b/im.test(top);
+            const hasNonZeroWarning = /(?:^|\|)\s*WARNING\s*[:|]\s*[1-9]\d*\b/im.test(top);
+            const hasBlockingCount = /\b[1-9]\d*\s+blocking\b/i.test(top);
+            const ok = hasCandidateSha && hasNoIssues && hasNoMaterial && !hasAddressBeforeMerge && !hasMaterial && !hasNonZeroCritical && !hasNonZeroWarning && !hasBlockingCount;
+            return { ok, hasCandidateSha, hasNoIssues, hasNoMaterial, hasAddressBeforeMerge, hasMaterial, hasNonZeroCritical, hasNonZeroWarning, hasBlockingCount };
           }
 
-          // Built-in parser self-tests (R51-08: clean, blocking, stale SHA, collapsed history)
+          // Built-in parser self-tests (R51-08/R51-10: clean, blocking, stale SHA, collapsed history, prose)
           assert.strictEqual(evaluateSummary("**Status:** No Issues Found | **Recommendation:** Merge\nCandidate `abcdef1234567`\n**Overall:** NO MATERIAL FINDINGS\nCRITICAL: 0, WARNING: 0", "abcdef1234567890").ok, true, "clean fixture");
           assert.strictEqual(evaluateSummary("**Status:** 1 Issue Found | **Recommendation:** Address before merge\nCandidate `abcdef1234567`\n**Overall:** MATERIAL FINDINGS\nCRITICAL: 1, WARNING: 0", "abcdef1234567890").ok, false, "blocking fixture");
           assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `9999999`\n**Overall:** NO MATERIAL FINDINGS", "abcdef1234567890").ok, false, "stale SHA fixture");
           assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\n**Overall:** NO MATERIAL FINDINGS\n<details><summary>Previous Review Summaries</summary>Address before merge MATERIAL FINDINGS CRITICAL: 1</details>", "abcdef1234567890").ok, true, "collapsed history fixture");
-          console.log("review-gate parser self-tests passed (4/4).");
+          assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\nNo CRITICAL 1 issues in PR 51\n**Overall:** NO MATERIAL FINDINGS\n| CRITICAL | 0 |\n| WARNING | 0 |", "abcdef1234567890").ok, true, "prose fixture");
+          console.log("review-gate parser self-tests passed (5/5).");
 
           function ghApiPaginated(endpoint) {
             const out = execFileSync("gh", ["api", "--paginate", "--slurp", endpoint], { encoding: "utf8" });
@@ -106,6 +103,7 @@ jobs:
             }
 
             const runStarted = new Date(run.started_at).getTime();
+            const runCompleted = new Date(run.completed_at || Date.now()).getTime();
             let result = null;
             for (let cAttempt = 1; cAttempt <= 6; cAttempt++) {
               const pages = ghApiPaginated(`repos/${repo}/issues/${pr}/comments?per_page=100`);
@@ -115,7 +113,7 @@ jobs:
                 .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
               for (const c of botComments) {
                 const updatedMs = new Date(c.updated_at || c.created_at).getTime();
-                if (updatedMs >= runStarted - 5000) {
+                if (updatedMs >= runStarted - 5000 && updatedMs <= runCompleted + 120000) {
                   const res = evaluateSummary(c.body || "", sha);
                   if (res.hasCandidateSha) {
                     result = res;
@@ -143,7 +141,7 @@ jobs:
 
   portable-tests:
     needs: [review-gate]
-    if: ${{ always() && (github.event_name == 'push' || needs.review-gate.result == 'success') }}
+    if: ${{ always() && (github.event_name == 'push' || github.event.pull_request.draft || needs.review-gate.result == 'success') }}
     name: Portable tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -265,7 +263,7 @@ jobs:
 
   windows-host:
     needs: [review-gate]
-    if: ${{ always() && (github.event_name == 'push' || needs.review-gate.result == 'success') }}
+    if: ${{ always() && (github.event_name == 'push' || github.event.pull_request.draft || needs.review-gate.result == 'success') }}
     name: Windows solution and host tests
     runs-on: windows-2025
     steps:
