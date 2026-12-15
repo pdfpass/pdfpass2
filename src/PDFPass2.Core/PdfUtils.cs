@@ -34,17 +34,23 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
 
     private static (PdfLockStatus Status, byte[]? Fingerprint) Inspect(string pdfFilePath, bool fingerprint)
     {
+        PdfReader? pdfReader = null;
         try
         {
-            using var pdfReader = new PdfReader(pdfFilePath);
+            pdfReader = new PdfReader(pdfFilePath);
             using var pdfDocument = new PdfDocument(pdfReader);
-            return pdfReader.IsEncrypted()
-                ? (PdfLockStatus.LockedWithoutOpenPassword, null)
-                : (PdfLockStatus.Unlocked, fingerprint ? Fingerprint(pdfReader) : null);
+            return (pdfReader.IsEncrypted() ? PdfLockStatus.LockedWithoutOpenPassword : PdfLockStatus.Unlocked,
+                fingerprint ? Fingerprint(pdfReader) : null);
         }
         catch (BadPasswordException)
         {
-            return (PdfLockStatus.OpenPasswordRequired, null);
+            // The reader keeps its open source after a password-less open fails.
+            return (PdfLockStatus.OpenPasswordRequired,
+                fingerprint && pdfReader is not null ? Fingerprint(pdfReader) : null);
+        }
+        finally
+        {
+            pdfReader?.Close();
         }
     }
 
@@ -110,10 +116,10 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
     }
 
     public void WriteUnlockedPdf(string inputFileName, string outputFileName, string readPassword,
-        bool overwrite = true)
+        bool overwrite = true, byte[]? expectedFingerprint = null)
     {
         WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), readPassword, null,
-            null);
+            null, expectedFingerprint: expectedFingerprint);
     }
 
     public void WriteRecoveredPdf(string inputFileName, string outputFileName, string openPassword,

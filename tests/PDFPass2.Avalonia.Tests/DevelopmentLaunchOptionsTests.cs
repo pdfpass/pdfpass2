@@ -27,6 +27,8 @@ public sealed class DevelopmentLaunchOptionsTests
     [InlineData("--lock-local-pdf", "sample.pdf")]
     [InlineData("--lock-local-pdf", "--inspect-local-pdf")]
     [InlineData("--lock-local-pdf", "--owner-password", "fixture")]
+    [InlineData("--unlock-local-pdf")]
+    [InlineData("--recover-local-pdf")]
     public void LaunchDoesNotAcceptStartupPathsOrAmbiguousArguments(params string[] args) =>
         Assert.False(Program.TryParseDevelopmentOptions(args, out _, out _));
 }

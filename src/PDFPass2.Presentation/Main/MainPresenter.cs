@@ -197,6 +197,11 @@ namespace PDFPass2.Main
                 await Task.Run(() =>
                     _pdfOperations.Unlock(paths.InputFile, paths.OutputFile, userPassword, recovery, paths.Overwrite));
             }
+            catch (PdfSourceChangedException)
+            {
+                await _dialogs.ShowErrorAsync(_strings.UnlockSourceChanged);
+                return;
+            }
             catch (Exception ex)
             {
                 await _dialogs.ShowErrorAsync($"{_strings.UnknownErrorShort} {ex.Message}", _strings.UnknownErrorShort);

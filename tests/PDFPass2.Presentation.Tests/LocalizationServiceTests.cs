@@ -21,6 +21,21 @@ public sealed class LocalizationServiceTests
         Assert.Equal("[MissingResource]", localization.GetString("MissingResource"));
     }
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("cs-CZ")]
+    [InlineData("fi-FI")]
+    [InlineData("sk-SK")]
+    public void LocalizedUnlockingWorkflowStringsExistInEveryLanguage(string language)
+    {
+        var strings = new LocalizationService(language).Strings;
+
+        Assert.NotEqual("[MissingResource]", strings.UnlockSourceChanged);
+        Assert.NotEqual("[MissingResource]", strings.DevelopmentUnlockHint);
+        Assert.Contains("unlocking", new LocalizationService("en").Strings.DevelopmentLockDescription);
+        Assert.NotEqual("[MissingResource]", strings.DevelopmentLockDescription);
+    }
+
     [Fact]
     public void SwitchingLanguageNotifiesOnlyThatInstanceAndLeavesAmbientCultureAlone()
     {

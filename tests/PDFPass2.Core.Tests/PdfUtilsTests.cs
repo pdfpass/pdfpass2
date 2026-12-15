@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Pdf;
@@ -137,6 +138,49 @@ public sealed class PdfUtilsTests : IDisposable
         Assert.Equal(PdfLockStatus.LockedWithoutOpenPassword,
             PdfUtils.GetLockStatus(CreateProtectedPdf(userPassword: null)));
         Assert.Equal(PdfLockStatus.OpenPasswordRequired, PdfUtils.GetLockStatus(CreateProtectedPdf(USER_PASSWORD)));
+    }
+
+    [Fact]
+    public void InspectionFingerprintsTheInspectedBytesOfEveryLockStatus()
+    {
+        var plain = CreatePdf();
+        var ownerOnly = CreatePdf("owner-only.pdf", LockFlags(userPassword: null));
+        var openPassword = CreatePdf("open-password.pdf", LockFlags(USER_PASSWORD));
+
+        foreach (var (path, status) in new[]
+                 {
+                     (plain, PdfLockStatus.Unlocked),
+                     (ownerOnly, PdfLockStatus.LockedWithoutOpenPassword),
+                     (openPassword, PdfLockStatus.OpenPasswordRequired)
+                 })
+        {
+            var (inspected, fingerprint) = PdfUtils.InspectForLock(path);
+            Assert.Equal(status, inspected);
+            Assert.Equal(status, PdfUtils.GetLockStatus(path));
+            Assert.Equal(SHA256.HashData(File.ReadAllBytes(path)), fingerprint);
+        }
+    }
+
+    [Fact]
+    public void UnlockingRejectsAChangedSourceBeforeWriting()
+    {
+        var input = CreateProtectedPdf(USER_PASSWORD);
+        var output = FilePath("unlocked.pdf");
+        var existing = FilePath("existing.pdf");
+        File.WriteAllText(existing, "existing content");
+        var (_, fingerprint) = PdfUtils.InspectForLock(input);
+        Assert.NotNull(fingerprint);
+
+        pdf.WriteUnlockedPdf(input, output, OWNER_PASSWORD, overwrite: false, fingerprint);
+        AssertPlainPdf(output);
+
+        File.Copy(CreatePdf("replacement.pdf", LockFlags("another user")), input, overwrite: true);
+        var changed = File.ReadAllBytes(input);
+        Assert.Throws<PdfSourceChangedException>(() =>
+            pdf.WriteUnlockedPdf(input, existing, OWNER_PASSWORD, overwrite: true, fingerprint));
+        Assert.Equal("existing content", File.ReadAllText(existing));
+        Assert.Equal(changed, File.ReadAllBytes(input));
+        Assert.Equal(4, Directory.GetFileSystemEntries(directory.FullName).Length);
     }
 
     [Fact]

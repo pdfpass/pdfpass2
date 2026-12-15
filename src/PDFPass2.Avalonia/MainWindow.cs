@@ -144,22 +144,55 @@ public sealed class MainWindow : Window
                 BusyRow(reset), proposed, outputStatus
             }
         };
-        Action updateLock = () => { };
+        Action updateActions = () => { };
         if (locking is not null)
         {
-            var user = AddPasswordField(panel, strings, strings.UserPassword, "ReadingPassword",
-                nameof(MainViewModel.UserPassword), strings.Generate, _presenter.GeneratePassword);
-            var owner = AddPasswordField(panel, strings, strings.OwnerPassword, "OperationOwnerPassword",
-                nameof(MainViewModel.OwnerPassword), strings.DefaultPassword, _presenter.UseDefaultOwnerPassword);
-            var lockButton = PathButton(strings.Lock, "LockLocalPdf", async () =>
+            var hint = new TextBlock
             {
-                if (!CanLock())
+                Text = strings.DevelopmentUnlockHint, TextWrapping = TextWrapping.Wrap, IsVisible = false
+            };
+            AutomationProperties.SetAutomationId(hint, "LocalPdfUnlockHint");
+            panel.Children.Add(hint);
+            var (_, user, generate) = AddPasswordField(panel, strings, strings.UserPassword, "ReadingPassword",
+                nameof(MainViewModel.UserPassword), strings.Generate, _presenter.GeneratePassword);
+            var (ownerGroup, owner, _) = AddPasswordField(panel, strings, strings.OwnerPassword, "OperationOwnerPassword",
+                nameof(MainViewModel.OwnerPassword), strings.DefaultPassword, _presenter.UseDefaultOwnerPassword);
+            var lockButton = PathButton(strings.Lock, "LockLocalPdf", () => WriteAsync(locked: false));
+            var unlockButton = PathButton(strings.Unlock, "UnlockLocalPdf", () => WriteAsync(locked: true));
+            panel.Children.Add(BusyRow(new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8, Children = { lockButton, unlockButton }
+            }));
+            updateActions = () =>
+            {
+                var locked = _view.IsInputLocked;
+                hint.IsVisible = unlockButton.IsVisible = locked;
+                lockButton.IsVisible = generate.IsVisible = ownerGroup.IsVisible = !locked;
+                lockButton.IsEnabled = CanWrite(locked: false);
+                unlockButton.IsEnabled = CanWrite(locked: true);
+            };
+            updateActions();
+            input.TextChanged += (_, _) => updateActions();
+            output.TextChanged += (_, _) => updateActions();
+
+            // Only the inspected state selects the write action, and only for committed paths.
+            bool CanWrite(bool locked) => _view.IsInputLocked == locked && reset.IsEnabled && locking.HasInspectedSource &&
+                _view.InputFile.Length != 0 && _view.OutputFile.Length != 0 &&
+                (input.Text ?? "") == committedInputText && (output.Text ?? "") == _view.OutputFile;
+
+            async Task WriteAsync(bool locked)
+            {
+                if (!CanWrite(locked))
                     return;
 
-                user.RevealPassword = owner.RevealPassword = false;
+                user.RevealPassword = false;
+                if (!locked)
+                    owner.RevealPassword = false;
                 var path = _view.InputFile;
                 if (!await Task.Run(() => locking.IsCurrentSource(path)))
-                    await dialogs.ShowErrorAsync(strings.LockSourceChanged);
+                    await dialogs.ShowErrorAsync(locked ? strings.UnlockSourceChanged : strings.LockSourceChanged);
+                else if (locked)
+                    await _presenter.UnlockAsync(recovery: false);
                 else
                     await _presenter.LockAsync();
 
@@ -168,16 +201,7 @@ public sealed class MainWindow : Window
                     mode.Text = $"{strings.InspectionLockState}:";
                     reset.IsEnabled = false;
                 }
-            });
-            panel.Children.Add(BusyRow(lockButton));
-            updateLock = () => lockButton.IsEnabled = CanLock();
-            updateLock();
-            input.TextChanged += (_, _) => updateLock();
-            output.TextChanged += (_, _) => updateLock();
-
-            bool CanLock() => reset.IsEnabled && locking.HasInspectedSource && !_view.IsInputLocked &&
-                _view.InputFile.Length != 0 && _view.OutputFile.Length != 0 &&
-                (input.Text ?? "") == committedInputText && (output.Text ?? "") == _view.OutputFile;
+            }
         }
         panel.Children.Add(settingsButton);
         _view.PropertyChanged += (_, args) =>
@@ -189,7 +213,7 @@ public sealed class MainWindow : Window
                     output.Text = _view.OutputFile;
                 lastOutput = _view.OutputFile;
             }
-            updateLock();
+            updateActions();
         };
         WirePathKeys(input, ApplyInputAsync, () => input.Text = committedInputText);
         WirePathKeys(output, ApplyOutputAsync, () =>
@@ -329,8 +353,8 @@ public sealed class MainWindow : Window
         }
     }
 
-    private TextBox AddPasswordField(Panel panel, Strings strings, string label, string id, string property,
-        string actionLabel, Action action)
+    private (StackPanel Group, TextBox Field, Button Action) AddPasswordField(Panel panel, Strings strings, string label,
+        string id, string property, string actionLabel, Action action)
     {
         var field = PathField(label, id);
         field.PasswordChar = '*';
@@ -354,10 +378,12 @@ public sealed class MainWindow : Window
             return Task.CompletedTask;
         });
         AutomationProperties.SetAutomationId(apply, $"{id}Action");
-        panel.Children.Add(new TextBlock { Text = label });
-        panel.Children.Add(field);
-        panel.Children.Add(CommandRow(reveal, apply));
-        return field;
+        var group = new StackPanel { Spacing = 8 };
+        group.Children.Add(new TextBlock { Text = label });
+        group.Children.Add(field);
+        group.Children.Add(CommandRow(reveal, apply));
+        panel.Children.Add(group);
+        return (group, field, apply);
 
         void UpdateRevealLabel()
         {

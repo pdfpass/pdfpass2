@@ -638,6 +638,56 @@ public sealed class MainPresenterTests : IDisposable
     }
 
     [Fact]
+    public async Task UnlockAsync_ReportsAChangedSourceWithoutCompletionOrSuccessActions()
+    {
+        var input = Path.Combine(_directory, "locked.pdf");
+        var output = Path.Combine(_directory, "unlocked.pdf");
+        WriteLockedPdf(input, "Inspected source");
+        var original = File.ReadAllBytes(input);
+        var settings = new SettingsState { open_after = true, show_folder_after = true, close_after = true };
+        var calls = new List<string>();
+        var view = new MainView(calls)
+        {
+            InputFile = input, OutputFile = output, UserPassword = "owner-password"
+        };
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), settings,
+            _localization, new ChangedSourceOperations(PdfOperations));
+
+        await presenter.UnlockAsync(recovery: false);
+
+        // The real password checks accept the owner password before the write reports the change.
+        Assert.Equal([Localized.StatusUnlocking, $"error:{Localized.UnlockSourceChanged}"], calls);
+        Assert.Equal([true, false], view.BusyChanges);
+        Assert.False(presenter.IsBusy);
+        Assert.False(File.Exists(output));
+        Assert.Equal(original, File.ReadAllBytes(input));
+    }
+
+    [Fact]
+    public void StandardUnlockWritesOnlyAnUnchangedInspectedSource()
+    {
+        var input = Path.Combine(_directory, "locked.pdf");
+        var output = Path.Combine(_directory, "unlocked.pdf");
+        WriteLockedPdf(input, "Inspected source");
+        var original = File.ReadAllBytes(input);
+        var (_, fingerprint) = PdfUtils.InspectForLock(input);
+        Assert.Equal(PdfLockStatus.OpenPasswordRequired, PdfUtils.GetLockStatus(input));
+
+        PdfOperations.UnlockStandard(input, output, "owner-password", overwrite: false, fingerprint!);
+
+        Assert.Equal(PdfLockStatus.Unlocked, PdfUtils.GetLockStatus(output));
+        Assert.Equal(original, File.ReadAllBytes(input));
+
+        WriteLockedPdf(input, "Replacement source");
+        var replaced = File.ReadAllBytes(input);
+        var published = File.ReadAllBytes(output);
+        Assert.Throws<PdfSourceChangedException>(() =>
+            PdfOperations.UnlockStandard(input, output, "owner-password", overwrite: true, fingerprint!));
+        Assert.Equal(published, File.ReadAllBytes(output));
+        Assert.Equal(replaced, File.ReadAllBytes(input));
+    }
+
+    [Fact]
     public Task LockAsync_KeepsHostCallsOnUiThreadAndReleasesBusyAfterWorkerFailure() =>
         RunOnUiThreadAsync(async () =>
         {
@@ -890,6 +940,14 @@ public sealed class MainPresenterTests : IDisposable
         document.AddNewPage();
     }
 
+    private static void WriteLockedPdf(string path, string text)
+    {
+        var properties = PdfUtils.CreateLockWriterProperties("reader-password", "owner-password", 0,
+            EncryptionConstants.ENCRYPTION_AES_128);
+        using var document = new Document(new PdfDocument(new PdfWriter(path, properties)));
+        document.Add(new Paragraph(text));
+    }
+
     public void Dispose()
     {
         Directory.Delete(_directory, recursive: true);
@@ -1030,6 +1088,22 @@ public sealed class MainPresenterTests : IDisposable
         }
 
         public void Dispose() => _queue.Dispose();
+    }
+
+    private sealed class ChangedSourceOperations(IPdfOperations inner) : IPdfOperations
+    {
+        public bool FileExists(string path) => inner.FileExists(path);
+        public bool AreEquivalentPaths(string inputFile, string outputFile) =>
+            inner.AreEquivalentPaths(inputFile, outputFile);
+        public bool IsLocked(string inputFile) => inner.IsLocked(inputFile);
+        public bool IsPasswordCorrect(string inputFile, string password) => inner.IsPasswordCorrect(inputFile, password);
+        public bool IsPasswordWithFullPermissions(string inputFile, string password) =>
+            inner.IsPasswordWithFullPermissions(inputFile, password);
+        public void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,
+            PdfLockOptions options, string watermarkText, float watermarkOpacity, bool overwrite) =>
+            throw new InvalidOperationException("Unexpected locking.");
+        public void Unlock(string inputFile, string outputFile, string password, bool recovery, bool overwrite) =>
+            throw new PdfSourceChangedException();
     }
 
     private sealed class MemorySettingsStore : ISettingsStore

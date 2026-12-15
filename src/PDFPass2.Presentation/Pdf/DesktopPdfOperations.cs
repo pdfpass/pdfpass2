@@ -41,4 +41,9 @@ public sealed class DesktopPdfOperations(PdfUtils pdf) : IPdfOperations
             pdf.WriteUnlockedPdf(inputFile, outputFile, password, overwrite);
         }
     }
+
+    /// <summary>Standard unlocking that refuses a source whose bytes no longer match the inspected fingerprint.</summary>
+    public void UnlockStandard(string inputFile, string outputFile, string password, bool overwrite,
+        byte[] expectedFingerprint) =>
+        pdf.WriteUnlockedPdf(inputFile, outputFile, password, overwrite, expectedFingerprint);
 }
