@@ -56,7 +56,7 @@ jobs:
             const hasCandidateSha = top.toLowerCase().includes(expShort);
             const hasNoIssues = /Status:\s*No Issues Found/i.test(top);
             const hasNoMaterial = /Overall:\s*NO MATERIAL FINDINGS/i.test(top);
-            const hasAddressBeforeMerge = /Address before merge/i.test(top);
+            const hasAddressBeforeMerge = /Recommendation:\s*Address before merge/i.test(top);
             const hasMaterial = /Overall:\s*MATERIAL FINDINGS/i.test(top);
             const hasNonZeroCritical = /(?:^|\|)\s*CRITICAL\s*[:|]\s*[1-9]\d*\b/im.test(top);
             const hasNonZeroWarning = /(?:^|\|)\s*WARNING\s*[:|]\s*[1-9]\d*\b/im.test(top);
@@ -69,7 +69,7 @@ jobs:
           assert.strictEqual(evaluateSummary("**Status:** 1 Issue Found | **Recommendation:** Address before merge\nCandidate `abcdef1234567`\n**Overall:** MATERIAL FINDINGS\nCRITICAL: 1, WARNING: 0", "abcdef1234567890").ok, false, "blocking fixture");
           assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `9999999`\n**Overall:** NO MATERIAL FINDINGS", "abcdef1234567890").ok, false, "stale SHA fixture");
           assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\n**Overall:** NO MATERIAL FINDINGS\n<details><summary>Previous Review Summaries</summary>Address before merge MATERIAL FINDINGS CRITICAL: 1</details>", "abcdef1234567890").ok, true, "collapsed history fixture");
-          assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\nchecked 2 blocking paths; No CRITICAL 1 issues\n**Overall:** NO MATERIAL FINDINGS\n| CRITICAL | 0 |\n| WARNING | 0 |", "abcdef1234567890").ok, true, "prose fixture");
+          assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\nNothing to address before merge. checked 2 blocking paths; No CRITICAL 1 issues\n**Overall:** NO MATERIAL FINDINGS\n| CRITICAL | 0 |\n| WARNING | 0 |", "abcdef1234567890").ok, true, "prose fixture");
           console.log("review-gate parser self-tests passed (5/5).");
 
           function ghApiPaginated(endpoint) {
