@@ -58,8 +58,24 @@ dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj
 - **CLI** Leave `PDFPASSC_EXE` unset for source-built tests. Set it to the published `pdfpassc.exe` path for binary tests.
   On Linux/macOS, pass `-p:UseDefaultPublishRuntimeIdentifier=false` for CLI locked restore/build to avoid `NU1004`. See [CLI guide](CLI-README.md).
 - **Credentials** For credential storage or migration changes, or when required by the issue or release, follow [native credential checks](docs/native-credential-checks.md) with isolated stores.
-- **Avalonia** For per-issue verification in cloud/CI, run headless Avalonia suites (`PDFPass2.Avalonia.Tests`) and the Linux `xvfb-run` Avalonia desktop launch smoke check in `verification.yml` (`ubuntu-24.04`), verifying Release build, X11 display startup, and clean termination. Headless/Xvfb checks verify cross-platform Avalonia behavior but do not claim native Windows/macOS OS-shell readiness.
-- **WinForms** Covered non-interactively by `windows-host` in CI; for local interactive Windows development, optionally launch `dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build` detached.
-- **OS-shell and pre-release desktop QA** Genuinely OS-shell-specific interactive checks — Windows Sandbox E2E (`winapp-sandbox` / `winapp-ui-automation`), Explorer drag-and-drop/selection, associated PDF viewer, WinForms GUI, installer/Registry, and macOS Finder — are milestone/pre-release verification gates rather than per-issue cloud PR blockers unless an issue explicitly mandates immediate native shell verification.
-- **Explorer** Follow [Explorer selection smoke checks](docs/explorer-selection-smoke-test.md) for affected changes.
+- **Avalonia** For lifecycle changes on an interactive desktop, build in Release and run `dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build`, verifying startup, window closure and zero exit. In authorized cloud/CI per-issue verification, use `PDFPass2.Avalonia.Tests` and the Linux `xvfb-run` Avalonia window launch/close check in `verification.yml`; neither claims native Windows/macOS OS-shell readiness.
+- **WinForms** Covered non-interactively by `windows-host` in CI. For small desktop changes on interactive Windows, launch `dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build` detached and leave it open. Skip this convenience launch in headless sessions.
+- **OS-shell and pre-release desktop QA** Under authorized cloud per-issue verification, genuinely OS-shell-specific interactive checks — Windows Sandbox E2E (`winapp-sandbox` / `winapp-ui-automation`), [Explorer selection smoke checks](docs/explorer-selection-smoke-test.md), drag-and-drop, associated PDF viewer, WinForms GUI and macOS Finder — are deferred to milestone/pre-release QA unless an issue explicitly mandates immediate native shell verification. On interactive Windows hosts, run applicable Windows Sandbox and Explorer checks directly.
 - **Installer and shell registration** Synchronize `pdfpass2-inno.iss` with shipped `cmds/*.cmd`. Exclude legacy, unshipped `cmds/en/`.
+  Verify registration, shortcuts, upgrade and uninstall in a disposable Windows VM.
+- **Standalone spikes** Follow [Avalonia spike instructions](spikes/PDFPass2.Avalonia.Spike/README.md) when applicable. Standard CI excludes standalone spikes and the Windows native DPAPI harness.
+
+## Git and release governance
+
+- Obtain separate explicit owner approval for actions outside the applicable issue or batch authorization, including other pushes or merges, PRs, branch deletion, history rewrites, tag or remote changes and release modifications or triggers.
+- Keep production releases, website dispatch and automated agent dispatch inactive until authorized.
+- Cross-platform release requires verified native desktop evidence on Windows, Linux and macOS.
+- Treat [legacy GitHub configuration](docs/legacy-github/README.md) and [walkthrough](docs/walkthrough.md) as read-only historical references.
+
+## Instruction maintenance
+
+- Update affected instructions and references in the same change as binding architecture, project boundary, execution rule or verification command changes.
+- Verify changed paths and commands against authoritative sources. Replace obsolete rules instead of appending dated exceptions.
+- Keep implementation history, task state and verification evidence in issue records or revision-linked artifacts.
+- Keep specialized guidance in authoritative documentation with explicit pointers.
+- Limit root instructions to 150 lines and 16 KiB across the launch path. Replace or relocate guidance before exceeding either limit.
