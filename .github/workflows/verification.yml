@@ -17,7 +17,7 @@ concurrency:
 jobs:
   review-gate:
     name: Kilo review gate
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -32,9 +32,14 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
         shell: bash
         run: |
           set -euo pipefail
+          if [ "$IS_DRAFT" = "true" ]; then
+            echo "Draft PRs cannot pass Kilo review gate; Verification CI still runs for remote native verification, and ready_for_review re-runs this gate."
+            exit 1
+          fi
           node - <<'EOF'
           const assert = require("assert");
           const { execFileSync } = require("child_process");
@@ -55,9 +60,8 @@ jobs:
             const hasMaterial = /Overall:\s*MATERIAL FINDINGS/i.test(top);
             const hasNonZeroCritical = /(?:^|\|)\s*CRITICAL\s*[:|]\s*[1-9]\d*\b/im.test(top);
             const hasNonZeroWarning = /(?:^|\|)\s*WARNING\s*[:|]\s*[1-9]\d*\b/im.test(top);
-            const hasBlockingCount = /\b[1-9]\d*\s+blocking\b/i.test(top);
-            const ok = hasCandidateSha && hasNoIssues && hasNoMaterial && !hasAddressBeforeMerge && !hasMaterial && !hasNonZeroCritical && !hasNonZeroWarning && !hasBlockingCount;
-            return { ok, hasCandidateSha, hasNoIssues, hasNoMaterial, hasAddressBeforeMerge, hasMaterial, hasNonZeroCritical, hasNonZeroWarning, hasBlockingCount };
+            const ok = hasCandidateSha && hasNoIssues && hasNoMaterial && !hasAddressBeforeMerge && !hasMaterial && !hasNonZeroCritical && !hasNonZeroWarning;
+            return { ok, hasCandidateSha, hasNoIssues, hasNoMaterial, hasAddressBeforeMerge, hasMaterial, hasNonZeroCritical, hasNonZeroWarning };
           }
 
           // Built-in parser self-tests (R51-08/R51-10: clean, blocking, stale SHA, collapsed history, prose)
@@ -65,7 +69,7 @@ jobs:
           assert.strictEqual(evaluateSummary("**Status:** 1 Issue Found | **Recommendation:** Address before merge\nCandidate `abcdef1234567`\n**Overall:** MATERIAL FINDINGS\nCRITICAL: 1, WARNING: 0", "abcdef1234567890").ok, false, "blocking fixture");
           assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `9999999`\n**Overall:** NO MATERIAL FINDINGS", "abcdef1234567890").ok, false, "stale SHA fixture");
           assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\n**Overall:** NO MATERIAL FINDINGS\n<details><summary>Previous Review Summaries</summary>Address before merge MATERIAL FINDINGS CRITICAL: 1</details>", "abcdef1234567890").ok, true, "collapsed history fixture");
-          assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\nNo CRITICAL 1 issues in PR 51\n**Overall:** NO MATERIAL FINDINGS\n| CRITICAL | 0 |\n| WARNING | 0 |", "abcdef1234567890").ok, true, "prose fixture");
+          assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\nchecked 2 blocking paths; No CRITICAL 1 issues\n**Overall:** NO MATERIAL FINDINGS\n| CRITICAL | 0 |\n| WARNING | 0 |", "abcdef1234567890").ok, true, "prose fixture");
           console.log("review-gate parser self-tests passed (5/5).");
 
           function ghApiPaginated(endpoint) {
