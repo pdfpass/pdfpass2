@@ -14,7 +14,115 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  review-gate:
+    name: Kilo review gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+      issues: read
+    steps:
+      - name: Wait for Kilo Code Review and enforce NO MATERIAL FINDINGS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$IS_DRAFT" = "true" ]; then
+            echo "Draft PRs are skipped by Kilo Code Review; mark Ready for review to run Verification."
+            exit 1
+          fi
+          node - <<'EOF'
+          const { execFileSync } = require("child_process");
+          const repo = process.env.REPO;
+          const pr = process.env.PR_NUMBER;
+          const sha = process.env.HEAD_SHA;
+          const shortSha = sha.slice(0, 7);
+
+          function ghApi(endpoint) {
+            const out = execFileSync("gh", ["api", endpoint], { encoding: "utf8" });
+            return JSON.parse(out);
+          }
+
+          function sleep(ms) {
+            return new Promise((r) => setTimeout(r, ms));
+          }
+
+          (async () => {
+            let run = null;
+            for (let attempt = 1; attempt <= 48; attempt++) {
+              const data = ghApi(`repos/${repo}/commits/${sha}/check-runs?per_page=100`);
+              const kiloRuns = (data.check_runs || [])
+                .filter((r) => r.name === "Kilo Code Review")
+                .sort((a, b) => new Date(b.started_at || 0) - new Date(a.started_at || 0));
+              if (kiloRuns.length > 0 && kiloRuns[0].status === "completed") {
+                run = kiloRuns[0];
+                break;
+              }
+              console.log(`[${attempt}/48] Waiting for Kilo Code Review on ${shortSha}...`);
+              await sleep(15000);
+            }
+
+            if (!run) {
+              console.error(`Timed out waiting for Kilo Code Review on ${sha}`);
+              process.exit(1);
+            }
+            if (run.conclusion !== "success") {
+              console.error(`Kilo Code Review check run concluded: ${run.conclusion}`);
+              process.exit(1);
+            }
+
+            // Allow brief propagation for summary comment update after check-run completion
+            const runStarted = new Date(run.started_at).getTime();
+            let topSection = null;
+            for (let cAttempt = 1; cAttempt <= 6; cAttempt++) {
+              const comments = ghApi(`repos/${repo}/issues/${pr}/comments?per_page=100`);
+              const botComments = (comments || [])
+                .filter((c) => c.user && c.user.login === "kilo-code-bot[bot]")
+                .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
+              if (botComments.length > 0) {
+                const latest = botComments[0];
+                const updatedMs = new Date(latest.updated_at || latest.created_at).getTime();
+                if (updatedMs >= runStarted - 5000) {
+                  const body = latest.body || "";
+                  const cutIdx = body.search(/<details>|Previous Review Summaries/i);
+                  topSection = cutIdx >= 0 ? body.slice(0, cutIdx) : body;
+                  break;
+                }
+              }
+              await sleep(5000);
+            }
+
+            if (!topSection) {
+              console.error(`No current kilo-code-bot[bot] review summary comment found for ${sha}`);
+              process.exit(1);
+            }
+
+            const hasNoIssues = /Status:\s*No Issues Found/i.test(topSection);
+            const hasNoMaterial = /Overall:\s*NO MATERIAL FINDINGS/i.test(topSection);
+            const hasAddressBeforeMerge = /Address before merge/i.test(topSection);
+            const hasMaterial = /Overall:\s*MATERIAL FINDINGS/i.test(topSection);
+            const hasNonZeroCritical = /CRITICAL[^0-9]*([1-9]\d*)/i.test(topSection);
+
+            console.log(`Kilo review summary check on ${shortSha}: hasNoIssues=${hasNoIssues}, hasNoMaterial=${hasNoMaterial}, hasAddressBeforeMerge=${hasAddressBeforeMerge}, hasMaterial=${hasMaterial}, hasNonZeroCritical=${hasNonZeroCritical}`);
+            if (!hasNoIssues || !hasNoMaterial || hasAddressBeforeMerge || hasMaterial || hasNonZeroCritical) {
+              console.error("Kilo Code Review reported material/blocking findings; blocking Verification CI and merge.");
+              process.exit(1);
+            }
+            console.log(`Kilo review gate PASSED for ${sha}.`);
+          })();
+          EOF
+
   portable-tests:
+    needs: [review-gate]
+    if: ${{ always() && (github.event_name == 'push' || needs.review-gate.result == 'success') }}
     name: Portable tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -135,6 +243,8 @@ jobs:
           '
 
   windows-host:
+    needs: [review-gate]
+    if: ${{ always() && (github.event_name == 'push' || needs.review-gate.result == 'success') }}
     name: Windows solution and host tests
     runs-on: windows-2025
     steps:
