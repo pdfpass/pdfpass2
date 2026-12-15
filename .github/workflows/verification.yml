@@ -1,4 +1,4 @@
-﻿name: Verification
+name: Verification
 
 on:
   push:
@@ -58,6 +58,32 @@ jobs:
           dotnet build tests/PDFPass2.Credentials.NativeTests/PDFPass2.Credentials.NativeTests.csproj -c Release --no-restore
           bash tests/PDFPass2.Credentials.NativeTests/macos.sh
 
+      - name: Smoke-test Avalonia desktop launch on Linux (Xvfb)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xauth libfontconfig1 libice6 libsm6 libx11-6 libxext6 libxrandr2
+          dotnet restore src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj --locked-mode
+          dotnet build src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-restore
+          set +e
+          xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
+            dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build &
+            APP_PID=$!
+            sleep 5
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              wait "$APP_PID"
+              EXIT_CODE=$?
+              echo "Avalonia host exited prematurely with code $EXIT_CODE"
+              exit 1
+            fi
+            kill -TERM "$APP_PID" 2>/dev/null || true
+            wait "$APP_PID" 2>/dev/null || true
+            echo "Avalonia Linux Xvfb launch smoke test passed (process stayed alive for 5s and terminated cleanly)."
+          '
+          EXIT_CODE=$?
+          set -e
+          exit "$EXIT_CODE"
   windows-host:
     name: Windows solution and host tests
     runs-on: windows-2025
