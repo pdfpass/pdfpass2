@@ -1,12 +1,14 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace PDFPass2.Infrastructure;
 
 internal static class UnixPdfPaths
 {
     private const string MacLibSystem = "/usr/lib/libSystem.B.dylib";
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
     internal static bool AreSameFile(string input, string output) =>
         GetIdentity(output) is { } destination && GetIdentity(input) == destination;
@@ -21,7 +23,8 @@ internal static class UnixPdfPaths
             throw new IOException($"Could not resolve the output directory (errno {Marshal.GetLastPInvokeError()}).");
         try
         {
-            return Path.Combine(Marshal.PtrToStringUTF8(resolved)!, Path.GetFileName(output));
+            var resolvedParent = mac ? Marshal.PtrToStringUTF8(resolved)! : DecodeLinuxPath(resolved);
+            return Path.Combine(resolvedParent, Path.GetFileName(output));
         }
         finally
         {
@@ -29,6 +32,24 @@ internal static class UnixPdfPaths
                 MacFree(resolved);
             else
                 LinuxFree(resolved);
+        }
+    }
+
+    private static string DecodeLinuxPath(nint path)
+    {
+        // Linux permits non-UTF-8 names; replacement characters could address a different directory.
+        var length = 0;
+        while (Marshal.ReadByte(path, length) != 0)
+            length++;
+        var bytes = new byte[length];
+        Marshal.Copy(path, bytes, 0, length);
+        try
+        {
+            return StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            throw new IOException("The resolved output directory is not valid UTF-8.");
         }
     }
 

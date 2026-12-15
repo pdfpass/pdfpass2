@@ -159,8 +159,7 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
         bool allowRestrictedAccess = false, byte[]? expectedFingerprint = null)
     {
         var input = Path.GetFullPath(inputFileName);
-        var output = _fileSystem.GetPublicationPath(Path.GetFullPath(outputFileName));
-        VerifySeparatePaths();
+        var requestedOutput = Path.GetFullPath(outputFileName);
 
         var readerProperties = new ReaderProperties().SetPassword(password is null ? null : Encoding.UTF8.GetBytes(password));
         using var inputReader = new PdfReader(input, readerProperties);
@@ -184,6 +183,9 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
                 throw new BadPasswordException(BadPasswordException.PdfReaderNotOpenedWithOwnerPassword);
             }
         }
+
+        var output = _fileSystem.GetPublicationPath(requestedOutput);
+        VerifySeparatePaths();
 
         // Stamping needs its own reader. This view uses the original open file and leaves it open when closed.
         using var reader = new PdfReader(inputReader.GetSafeFile().CreateSourceView(), readerProperties);
