@@ -34,9 +34,17 @@ Use [MainPresenter](src/PDFPass2.Presentation/Main/MainPresenter.cs) and [host l
 Read the applicable execution contract before selection or implementation. Read-only analysis, reviews and planning require no implementation confirmation. Neither a role name nor a trigger grants authorization.
 
 - **Legacy:** For an individually confirmed issue, follow [legacy issue execution](docs/legacy-issue-execution.md). Do not execute if active branch rules make the authorized delivery route incompatible; obtain an owner decision. Experiments retain their explicit issue restrictions.
-- **Kilo batch:** Only for an explicitly owner-authorized and qualified bounded batch, follow [Kilo execution](docs/kilo-execution.md). It governs that batch's authorization, attempt ownership, retry, independent verification/review, acceptance, integration and progression. Issue restrictions and the product/verification/governance requirements in this file still bind. Do not mix execution contracts within an attempt.
+- **Sequential gated PR:** Follow [sequential gated-PR execution](docs/kilo-execution.md) only under an effective [owner authorization](docs/kilo-batch-authorization.md) and after verifying its minimum safeguards. Issue restrictions and this file still bind. Do not mix contracts or use a different route to evade a hold.
 
-When verifying a submitted revision, use the policy applicable to its original authorization, not a policy changed by its candidate. Executors cannot approve their own work. Owner acceptance and closure are separate except for acceptance explicitly delegated by a valid approved Kilo batch rule; closure always needs its own authority.
+These are natural-language instructions, not authority or agent-specific commands. Run the [read-only compatibility check](docs/kilo-execution.md#agent-compatibility-check) in each preferred agent before adopting them there.
+
+| Instruction | Meaning |
+|---|---|
+| `Execute #N` | Select the named issue; check scope, prerequisites, authority and holds before implementation. |
+| `Execute next` | Reconcile unfinished attempts first; select only the next eligible issue under the applicable contract. Without valid authority, report the tentative candidate and request the applicable owner decision; do not start or skip a hold. |
+| `Verify #N` | Independently assess the exact submitted revision against its original approved issue and policy. Ask for candidate identity if ambiguous. |
+
+Apply the policy at the original authorization revision, not candidate-modified instructions. Executors cannot approve their own work. The owner separately records acceptance and merges on the gated-PR route; legacy delivery remains subject to its own contract. Closure always requires separate authority.
 
 ## Verification
 
