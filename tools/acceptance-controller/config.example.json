@@ -1,20 +1,10 @@
 {
   "repository": "pdfpass/pdfpass2",
-  "policySha": "REPLACE_WITH_ACTIVE_MAIN_POLICY_COMMIT",
+  "policySha": "REPLACE_WITH_ALREADY_INTEGRATED_POLICY_SHA",
   "appId": 0,
+  "installationId": 0,
   "appSlug": "pdfpass2-acceptance",
   "appLogin": "pdfpass2-acceptance[bot]",
   "ownerLogins": ["pdfpass"],
-  "verifierLogins": ["REPLACE_WITH_INDEPENDENT_VERIFIER_LOGIN"],
-  "qualityRulesetName": "PDFPass2 main quality",
-  "updateRulesetName": "PDFPass2 main integration only",
-  "requiredChecks": [
-    { "name": "Kilo Code Review", "appId": 2193792 },
-    { "name": "Kilo review gate", "appId": 15368 },
-    { "name": "Portable tests (windows-2025)", "appId": 15368 },
-    { "name": "Portable tests (ubuntu-24.04)", "appId": 15368 },
-    { "name": "Portable tests (macos-15)", "appId": 15368 },
-    { "name": "Windows solution and host tests", "appId": 15368 }
-  ],
-  "allowedDeferrals": []
+  "verifierLogins": ["REPLACE_WITH_INDEPENDENT_VERIFIER"]
 }

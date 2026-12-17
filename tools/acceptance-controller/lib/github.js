@@ -1,135 +1,136 @@
+import { insist } from "./evidence.js";
+
 export class GitHubClient {
-  constructor(token, repository, fetchImpl = fetch) {
+  constructor(token, repository) {
     this.token = token;
     this.repository = repository;
-    this.fetch = fetchImpl;
   }
-
-  async request(path, options = {}) {
-    const response = await this.fetch(`https://api.github.com${path}`, {
-      ...options,
+  async api(path, method = "GET", body) {
+    const res = await fetch(`https://api.github.com${path}`, {
+      method,
+      redirect: "error",
       headers: {
-        accept: "application/vnd.github+json",
         authorization: `Bearer ${this.token}`,
+        accept: "application/vnd.github+json",
         "x-github-api-version": "2026-03-10",
-        ...options.headers
+      },
+      body: body && JSON.stringify(body),
+    });
+    insist(res.ok, `GitHub ${method} request failed (${res.status})`);
+    return res.json();
+  }
+  repo(path, ...args) {
+    return this.api(`/repos/${this.repository}${path}`, ...args);
+  }
+  async pages(path, key) {
+    const result = [];
+    for (let page = 1; ; page++) {
+      const obj = await this.repo(`${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
+      const rows = key ? obj[key] : obj;
+      insist(Array.isArray(rows), "incomplete API listing");
+      result.push(...rows);
+      if (rows.length < 100) {
+        insist(!key || obj.total_count === result.length, "truncated API listing");
+        return result;
       }
-    });
-    let body = null;
-    const text = await response.text();
-    if (text) {
-      try { body = JSON.parse(text); } catch { body = { message: text }; }
-    }
-    if (!response.ok) {
-      const error = new Error(`GitHub ${options.method || "GET"} ${path}: ${response.status} ${body?.message || "request failed"}`);
-      error.status = response.status;
-      throw error;
-    }
-    return body;
-  }
-
-  repoPath(suffix) {
-    return `/repos/${this.repository}${suffix}`;
-  }
-
-  async issue(issue) {
-    return this.request(this.repoPath(`/issues/${issue}`));
-  }
-
-  async issueComments(issue) {
-    const comments = [];
-    for (let page = 1; ; page++) {
-      const batch = await this.request(this.repoPath(`/issues/${issue}/comments?per_page=100&page=${page}`));
-      comments.push(...batch);
-      if (batch.length < 100) return comments;
     }
   }
-
-  async pull(pr) {
-    return this.request(this.repoPath(`/pulls/${pr}`));
+  issue(n) {
+    return this.repo(`/issues/${n}`);
   }
-
-  async pullFiles(pr) {
-    const files = [];
-    for (let page = 1; ; page++) {
-      const batch = await this.request(this.repoPath(`/pulls/${pr}/files?per_page=100&page=${page}`));
-      files.push(...batch);
-      if (batch.length < 100) return files;
-    }
+  comments(n) {
+    return this.pages(`/issues/${n}/comments`);
   }
-
-  async commit(sha) {
-    return this.request(this.repoPath(`/commits/${sha}`));
+  pull(n) {
+    return this.repo(`/pulls/${n}`);
   }
-
-  async ref(ref) {
-    return this.request(this.repoPath(`/git/ref/heads/${ref}`));
+  branchPrs(branch) {
+    return this.pages(
+      `/pulls?state=all&head=${encodeURIComponent(this.repository.split("/")[0] + ":" + branch)}`,
+    );
   }
-
-  async checkRuns(sha) {
-    const runs = [];
-    for (let page = 1; ; page++) {
-      const batch = await this.request(this.repoPath(`/commits/${sha}/check-runs?per_page=100&page=${page}`));
-      runs.push(...batch.check_runs);
-      if (runs.length >= batch.total_count || batch.check_runs.length < 100) return runs;
-    }
+  files(n) {
+    return this.pages(`/pulls/${n}/files`);
   }
-
-  async rulesets() {
-    return this.request(this.repoPath("/rulesets?includes_parents=true"));
+  commits(n) {
+    return this.pages(`/pulls/${n}/commits`);
   }
-
-  async ruleset(id) {
-    return this.request(this.repoPath(`/rulesets/${id}`));
+  async closing(n) {
+    const [owner, name] = this.repository.split("/");
+    const r = await this.api("/graphql", "POST", {
+      query:
+        "query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){closingIssuesReferences(first:1){totalCount}}}}",
+      variables: { owner, name, n },
+    });
+    insist(!r.errors, "closing links unavailable");
+    return r.data.repository.pullRequest.closingIssuesReferences.totalCount;
   }
-
-  async app() {
-    return this.request("/app");
+  commit(sha) {
+    return this.repo(`/commits/${sha}`);
   }
-
-  async createCheck({ headSha, conclusion, detailsUrl, output }) {
-    return this.request(this.repoPath("/check-runs"), {
-      method: "POST",
-      body: JSON.stringify({
-        name: "Acceptance Gate",
-        head_sha: headSha,
-        status: "completed",
-        conclusion,
-        details_url: detailsUrl,
-        output
-      })
+  async main() {
+    return (await this.repo("/git/ref/heads/main")).object.sha;
+  }
+  checks(sha) {
+    return this.pages(`/commits/${sha}/check-runs?filter=latest`, "check_runs");
+  }
+  rules() {
+    return this.pages("/rules/branches/main");
+  }
+  ruleset(id) {
+    return this.repo(`/rulesets/${id}`);
+  }
+  versions(id) {
+    return this.pages(`/rulesets/${id}/history`);
+  }
+  runs(sha) {
+    return this.pages(
+      `/actions/workflows/verification.yml/runs?event=push&branch=main&head_sha=${sha}`,
+      "workflow_runs",
+    );
+  }
+  prRuns(sha, branch) {
+    return this.pages(
+      `/actions/workflows/verification.yml/runs?event=pull_request&branch=${encodeURIComponent(branch)}&head_sha=${sha}`,
+      "workflow_runs",
+    );
+  }
+  jobs(run) {
+    return this.pages(`/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`, "jobs");
+  }
+  gate(head_sha, external_id) {
+    return this.repo("/check-runs", "POST", {
+      name: "Acceptance Gate",
+      head_sha,
+      external_id,
+      status: "in_progress",
     });
   }
-
-  async updateCheck(checkRunId, { conclusion, detailsUrl, output }) {
-    return this.request(this.repoPath(`/check-runs/${checkRunId}`), {
-      method: "PATCH",
-      body: JSON.stringify({ status: "completed", conclusion, details_url: detailsUrl, output })
+  finish(id, conclusion) {
+    return this.repo(`/check-runs/${id}`, "PATCH", {
+      status: "completed",
+      conclusion,
+      output: {
+        title: "Acceptance Gate",
+        summary:
+          conclusion === "success"
+            ? "Independent evidence validated"
+            : "Stopped; reconcile before further action",
+      },
     });
   }
-
-  async updateIssueComment(commentId, body) {
-    return this.request(this.repoPath(`/issues/comments/${commentId}`), {
-      method: "PATCH",
-      body: JSON.stringify({ body })
-    });
+  note(issue, body) {
+    return this.repo(`/issues/${issue}/comments`, "POST", { body });
   }
-
-  async createIssueComment(issue, body) {
-    return this.request(this.repoPath(`/issues/${issue}/comments`), {
-      method: "POST",
-      body: JSON.stringify({ body })
-    });
+  edit(id, body) {
+    return this.repo(`/issues/comments/${id}`, "PATCH", { body });
   }
-
-  async merge(pr, headSha) {
-    return this.request(this.repoPath(`/pulls/${pr}/merge`), {
-      method: "PUT",
-      body: JSON.stringify({ merge_method: "merge", sha: headSha })
+  merge(pr, sha) {
+    return this.repo(`/pulls/${pr}/merge`, "PUT", {
+      merge_method: "merge",
+      sha,
+      commit_title: `Integrate verified PR #${pr}`,
+      commit_message: "Protected integration",
     });
-  }
-
-  async workflowRuns(workflow, event, branch) {
-    return this.request(this.repoPath(`/actions/workflows/${workflow}/runs?event=${event}&branch=${branch}&per_page=100`));
   }
 }

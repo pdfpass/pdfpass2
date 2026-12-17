@@ -52,7 +52,7 @@ Immediately before merge, the controller repeats mutable-input validation and cu
 
 ## 5. Deferred qualification and historical evidence
 
-[Lab #8](https://github.com/pdfpass/pdfpass2-kilo-lab/issues/8) retains its original fixture, criteria and evidence. Q0 remains source-only PASS; Q1 is open and Q2–Q5 remain pending, not passed. Comprehensive runtime provenance, full lab experiments, managed Cloud Agent identity, parallel dispatch and autonomous reconciliation remain deferred until necessary. The only new qualification is the minimal isolated controller safeguard demonstration in [setup](acceptance-controller.md#isolated-qualification-and-activation), under separate authority. Preserve all earlier issue, batch and native QA evidence at its original revision.
+[Lab #8](https://github.com/pdfpass/pdfpass2-kilo-lab/issues/8) retains its original fixture, criteria and evidence. Q0 remains source-only PASS; Q1 is open and Q2–Q5 remain pending, not passed. Comprehensive runtime provenance, full lab experiments, managed Cloud Agent identity, parallel dispatch and autonomous reconciliation remain deferred until necessary. The only new qualification is the minimal isolated controller safeguard demonstration in [setup](acceptance-controller.md#verification-and-isolated-qualification), under separate authority. Preserve all earlier issue, batch and native QA evidence at its original revision.
 
 ## Agent compatibility check
 

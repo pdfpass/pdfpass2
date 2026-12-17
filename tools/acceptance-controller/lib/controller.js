@@ -1,247 +1,591 @@
-import { createHash } from "node:crypto";
 import {
-  EvidenceError, assert, decodeRecord, encodeRecord, fail, isSha,
-  pathAllowed, validateAuthorization, validateVerdict
+  binding,
+  criteria,
+  current,
+  digest,
+  encodeRecord,
+  insist,
+  issueRevision,
+  one,
+  pathAllowed,
+  records,
+  same,
+  sha,
+  validateGrant,
+  verifyCriteria,
 } from "./evidence.js";
 
-export const ACCEPTANCE_GATE = "Acceptance Gate";
-export const RECORD_MARKER = "pdfpass2-acceptance:v1";
+const portable = ["windows-2025", "ubuntu-24.04", "macos-15"].map((os) => `Portable tests (${os})`);
+export const jobs = [...portable, "Windows solution and host tests"];
+export const checks = [
+  ["Kilo Code Review", 2193792],
+  ...["Kilo review gate", ...jobs].map((n) => [n, 15368]),
+];
+const gateName = "Acceptance Gate";
+const oneSlot = (g, n) =>
+  one(
+    g.slots.filter((s) => s.issue === n),
+    "issue outside authorization",
+  );
+const bound = (g, s) => ({
+  repository: g.repository,
+  issue: s.issue,
+  issueRevision: s.issueRevision,
+  policySha: g.policySha,
+  authorizationId: g.authorizationId,
+  authorizationRevision: digest(g),
+  attempt: s.attempt,
+  branch: s.branch,
+});
+const operationKey = (b) =>
+  digest([b.repository, b.authorizationRevision, b.attempt, b.pr, b.baseSha, b.headSha, b.tree]);
+const ledger = (comments, config, attempt) =>
+  records(comments, [config.appLogin], "integration").filter((x) => x.r.attempt === attempt);
+const body = (r) => `## #${r.issue} · ${r.state}\n\n${encodeRecord(r)}`;
 
-export function parseCriteria(issueBody) {
-  const section = issueBody.match(/(?:^|\n)## Done when\s*\n([\s\S]*?)(?=\n## |$)/i)?.[1];
-  assert(section, "INCOMPLETE_CRITERIA", "Issue has no Done when section");
-  const criteria = [...section.matchAll(/^- \[[ xX]\] (.+)$/gm)].map((match, index) => ({
-    id: `D${index + 1}`,
-    text: match[1].trim()
-  }));
-  assert(criteria.length > 0, "INCOMPLETE_CRITERIA", "Issue has no acceptance criteria");
-  return criteria;
+export async function verifyPush(api, commit, expectedId) {
+  const run = one(await api.runs(commit), "missing or ambiguous Verification push");
+  insist(
+    run.event === "push" &&
+      run.path === ".github/workflows/verification.yml" &&
+      run.head_branch === "main" &&
+      run.head_sha === commit &&
+      run.status === "completed" &&
+      run.conclusion === "success" &&
+      Number.isSafeInteger(run.run_attempt) &&
+      run.run_attempt > 0 &&
+      (!expectedId || run.id === expectedId),
+    "Verification push did not succeed",
+  );
+  const rows = (await api.jobs(run)).filter((j) => j.name !== "Kilo review gate");
+  insist(
+    rows.length === jobs.length &&
+      jobs.every((n) =>
+        rows.some(
+          (j) =>
+            j.name === n &&
+            j.head_sha === commit &&
+            j.run_id === run.id &&
+            j.status === "completed" &&
+            j.conclusion === "success",
+        ),
+      ),
+    "incomplete Verification jobs",
+  );
+  return { runId: run.id, runAttempt: run.run_attempt };
 }
 
-export function selectRecord(comments, kind, expected) {
-  const matches = comments.map((comment) => ({ comment, record: decodeRecord(comment.body) }))
-    .filter(({ record }) => record?.kind === kind && record.attempt === expected.attempt && record.pr === expected.pr);
-  assert(matches.length === 1, "AMBIGUOUS_EVIDENCE", `Expected exactly one ${kind} record for attempt/PR; found ${matches.length}`);
-  return matches[0];
-}
-
-export function selectAuthorization(comments, expected) {
-  const matches = comments.map((comment) => ({ comment, record: decodeRecord(comment.body) }))
-    .filter(({ record }) => record?.kind === "authorization" && record.authorizationId === expected.authorizationId && record.authorizationUpdatedAt === expected.authorizationUpdatedAt);
-  assert(matches.length === 1, "AMBIGUOUS_AUTHORITY", "Expected exactly one current authorization record");
-  return matches[0];
-}
-
-function validateProtection(rulesets, config) {
-  const active = rulesets.filter((item) => item.enforcement === "active" && item.conditions?.ref_name?.include?.includes("~DEFAULT_BRANCH"));
-  const quality = active.find((item) => item.name === config.qualityRulesetName);
-  const update = active.find((item) => item.name === config.updateRulesetName);
-  assert(quality && update, "PROTECTION_UNAVAILABLE", "Required active quality/update rulesets are absent");
-  const ruleTypes = new Set(quality.rules.map((rule) => rule.type));
-  for (const type of ["deletion", "non_fast_forward", "pull_request", "required_status_checks"]) {
-    assert(ruleTypes.has(type), "PROTECTION_MISMATCH", `Quality ruleset lacks ${type}`);
-  }
-  const required = quality.rules.find((rule) => rule.type === "required_status_checks").parameters;
-  assert(required.strict_required_status_checks_policy === true, "PROTECTION_MISMATCH", "Branches must be up to date before integration");
-  const actualChecks = required.required_status_checks.map((item) => ({ name: item.context, appId: item.integration_id }));
-  const expectedChecks = [...config.requiredChecks, { name: ACCEPTANCE_GATE, appId: config.appId }];
-  assert(actualChecks.length === expectedChecks.length, "PROTECTION_MISMATCH", "Required check count mismatch");
-  for (const expectedCheck of expectedChecks) {
-    assert(actualChecks.some((item) => item.name === expectedCheck.name && item.appId === expectedCheck.appId), "PROTECTION_MISMATCH", `Missing/wrong-source required check ${expectedCheck.name}`);
-  }
-  assert(quality.bypass_actors.length === 0, "PROTECTION_BYPASS", "Quality ruleset has bypass actors");
-  assert(update.rules.some((rule) => rule.type === "update"), "PROTECTION_MISMATCH", "Update restriction is absent");
-  assert(update.bypass_actors.length === 1 && update.bypass_actors[0].actor_id === config.appId && update.bypass_actors[0].actor_type === "Integration" && update.bypass_actors[0].bypass_mode === "pull_request", "PROTECTION_BYPASS", "Update restriction must have only the App pull_request bypass");
-}
-
-function validateChecks(runs, verdict, config) {
-  for (const expected of verdict.requiredChecks) {
-    const matches = runs.filter((run) => run.id === expected.checkRunId);
-    assert(matches.length === 1, "MISSING_CHECKS", `Check run ${expected.checkRunId} is absent`);
-    const run = matches[0];
-    assert(run.name === expected.name && run.app?.id === expected.appId && run.head_sha === expected.headSha, "WRONG_CHECK_SOURCE", `Wrong check identity/source for ${expected.name}`);
-    assert(run.status === "completed" && run.conclusion === "success", "FAILED_CHECK", `${expected.name} did not actually succeed`);
-  }
-}
-
-function validateReview(comments, verdict, runs, headSha) {
-  for (const evidence of verdict.reviewEvidence) {
-    const reviewRun = runs.find((run) => run.id === evidence.checkRunId);
-    assert(reviewRun?.name === "Kilo Code Review" && reviewRun.app?.id === 2193792 && reviewRun.head_sha === headSha && reviewRun.status === "completed" && reviewRun.conclusion === "success", "MISSING_REVIEW", "Native review run identity/result mismatch");
-    const comment = comments.find((item) => item.id === evidence.summaryCommentId);
-    assert(comment && comment.user?.login === "kilo-code-bot[bot]" && comment.updated_at === evidence.summaryUpdatedAt, "MISSING_REVIEW", "Review summary identity/revision mismatch");
-    const top = (comment.body || "").split(/<details>|Previous Review Summaries/i)[0].replace(/[*_`]/g, "");
-    assert(top.toLowerCase().includes(headSha.slice(0, 7)), "STALE_REVIEW", "Review summary does not identify the candidate");
-    assert(/Status:\s*No Issues Found/i.test(top) && /Overall:\s*NO MATERIAL FINDINGS/i.test(top), "MATERIAL_REVIEW", "Review is not clean");
-    assert(!/Recommendation:\s*Address before merge/i.test(top) && !/Overall:\s*MATERIAL FINDINGS/i.test(top), "MATERIAL_REVIEW", "Review contains material findings");
-    assert(!/(?:^|\|)\s*(?:CRITICAL|WARNING)\s*[:|]\s*[1-9]\d*\b/im.test(top), "MATERIAL_REVIEW", "Review has nonzero critical/warning counts");
-  }
-}
-
-function assertNoNewerEvidence(records, current, kind) {
-  for (const { record } of records) {
-    if (record?.kind === kind && record.attempt === current.record.attempt && record.pr === current.record.pr) {
-      assert(record.issuedAt <= current.record.issuedAt, "STALE_EVIDENCE", `A newer ${kind} record exists`);
+async function protection(api, c) {
+  const effective = await api.rules();
+  for (const [role, types] of [
+    ["quality", ["deletion", "non_fast_forward", "pull_request", "required_status_checks"]],
+    ["update", ["update"]],
+  ]) {
+    const pin = c.rulesets[role];
+    insist(Number.isSafeInteger(pin.id) && Number.isSafeInteger(pin.version), "missing ruleset attestation");
+    const [r, history] = await Promise.all([api.ruleset(pin.id), api.versions(pin.id)]);
+    insist(
+      history[0]?.version_id === pin.version &&
+        r.source === c.repository &&
+        r.source_type === "Repository" &&
+        r.target === "branch" &&
+        r.enforcement === "active",
+      "ruleset attestation stale",
+    );
+    const applied = effective.filter(
+      (x) =>
+        x.ruleset_id === pin.id &&
+        x.ruleset_source === c.repository &&
+        x.ruleset_source_type === "Repository",
+    );
+    insist(
+      types.every((t) => applied.some((x) => x.type === t)) && (role !== "update" || r.rules.length === 1),
+      "ruleset does not enforce expected rules on main",
+    );
+    // Read-only tokens may not see bypass_actors. The protected version pin is the
+    // administrator's attestation of that exact version, not a mutable name/date.
+    if ("bypass_actors" in r)
+      insist(
+        role === "quality"
+          ? r.bypass_actors.length === 0
+          : r.bypass_actors.length === 1 &&
+              r.bypass_actors[0].actor_id === c.appId &&
+              r.bypass_actors[0].actor_type === "Integration" &&
+              r.bypass_actors[0].bypass_mode === "pull_request",
+        "unexpected bypass",
+      );
+    if (role === "quality") {
+      const p = one(
+        applied.filter((x) => x.type === "required_status_checks"),
+        "ambiguous status policy",
+      ).parameters;
+      const want = [...checks, [gateName, c.appId]];
+      insist(
+        p.strict_required_status_checks_policy === true &&
+          p.required_status_checks.length === want.length &&
+          want.every(([name, id]) =>
+            p.required_status_checks.some((v) => v.context === name && v.integration_id === id),
+          ),
+        "quality checks differ",
+      );
     }
   }
 }
 
-export async function loadAndValidate({ github, config, issueNumber, prNumber, attempt, executorLogin, now = Date.now(), operation = "integrate" }) {
-  assert(config.repository === github.repository, "WRONG_REPOSITORY_OR_ISSUE", "Controller repository mismatch");
-  const [issue, comments, pull, app] = await Promise.all([
-    github.issue(issueNumber), github.issueComments(issueNumber), github.pull(prNumber), github.app()
+function review(runs, comments, v, b, c) {
+  insist(
+    runs.filter((r) => r.name === gateName).every((r) => r.app?.id === c.appId),
+    "wrong acceptance source",
+  );
+  insist(v.requiredChecks?.length === checks.length, "missing checks");
+  for (const [name, id] of checks) {
+    const run = one(
+      runs.filter((r) => r.name === name),
+      "absent or ambiguous current check",
+    );
+    const e = one(
+      v.requiredChecks.filter((x) => x.name === name),
+      "check evidence absent",
+    );
+    insist(
+      run.id === e.checkRunId &&
+        run.app?.id === id &&
+        id === e.appId &&
+        run.head_sha === b.headSha &&
+        (!("headSha" in e) || e.headSha === b.headSha) &&
+        run.status === "completed" &&
+        run.conclusion === "success" &&
+        e.conclusion === "success",
+      "stale, failed or wrong-source check",
+    );
+    if (name !== "Kilo Code Review") continue;
+    const summary = comments
+      .filter((x) => x.user.login === "kilo-code-bot[bot]" && x.body.includes("<!-- kilo-review -->"))
+      .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
+    const t = Date.parse(summary?.updated_at);
+    insist(
+      summary &&
+        summary.id === v.review.summaryCommentId &&
+        summary.updated_at === v.review.summaryUpdatedAt &&
+        v.review.checkRunId === run.id &&
+        t >= Date.parse(run.started_at) &&
+        t <= Date.parse(run.completed_at) + 120000,
+      "review does not match current run",
+    );
+    const top = summary.body.split(/<details>|Previous Review Summaries/i)[0].replace(/[*_`]/g, "");
+    insist(
+      top.includes(`Base: ${b.baseSha}`) &&
+        top.includes(`Candidate: ${b.headSha}`) &&
+        /Status:\s*No Issues Found/i.test(top) &&
+        /Overall:\s*NO MATERIAL FINDINGS/i.test(top) &&
+        !/Overall:\s*MATERIAL FINDINGS|Recommendation:\s*Address before merge|(?:CRITICAL|WARNING)\s*[:|]\s*[1-9]/i.test(
+          top,
+        ),
+      "stale or adverse review",
+    );
+  }
+}
+
+async function liveBoundary(ctx, s, main) {
+  const { api, c, g, clock } = ctx;
+  const [issue, issues, ownerNotes, ref] = await Promise.all([
+    api.issue(s.issue),
+    Promise.all(g.slots.map((slot) => api.comments(slot.issue))),
+    api.comments(g.authorityIssue),
+    api.main(),
   ]);
-  const criteria = parseCriteria(issue.body);
-  assert(app.id === config.appId && app.slug === config.appSlug, "IDENTITY_MISMATCH", "Installation token does not belong to the configured App");
-  assert(issue.state === "open" && !issue.pull_request, "ISSUE_STATE", "Issue is not open");
-  assert(pull.state === "open" && !pull.draft && !pull.merged && pull.base.ref === "main" && pull.head.repo.full_name === config.repository, "PR_STATE", "PR is not an eligible same-repository candidate");
-  const expected = {
-    repository: config.repository, issue: issueNumber, issueUpdatedAt: issue.updated_at,
-    policySha: config.policySha, authorizationId: "", authorizationUpdatedAt: "",
-    attempt, pr: prNumber, baseSha: pull.base.sha, headSha: pull.head.sha,
-    tree: pull.head.commit?.tree?.sha, now, executorLogin,
-    ownerLogins: config.ownerLogins, verifierLogins: config.verifierLogins,
-    experiment: issue.labels.some((label) => label.name === "experiment"),
-    allowClosure: operation === "close", criteria
-  };
-  assert(isSha(expected.baseSha) && isSha(expected.headSha), "INVALID_REVISION", "PR revision is invalid");
-  const headCommit = await github.commit(expected.headSha);
-  expected.tree = headCommit.commit.tree.sha;
-  const main = await github.ref("main");
-  assert(main.object.sha === expected.baseSha, "STALE_BASE", "PR base is not current main");
-  const verdictSelection = selectRecord(comments, "verdict", expected);
-  expected.authorizationId = verdictSelection.record.authorizationId;
-  expected.authorizationUpdatedAt = verdictSelection.record.authorizationUpdatedAt;
-  const authorizationSelection = selectAuthorization(comments, expected);
-  const authorization = authorizationSelection.record;
-  validateAuthorization(authorization, expected, config);
-  assert(authorizationSelection.comment.user?.login === authorization.actor, "AUTHENTICATION_MISMATCH", "Authorization actor does not match authenticated comment author");
-  assert(comments.filter((comment) => comment.user?.login === authorization.actor && decodeRecord(comment.body)?.kind === "authorization").length === 1, "AMBIGUOUS_AUTHORITY", "Expected one owner authorization record on the issue");
-  const attemptClaims = comments.filter((comment) => comment.user?.login === expected.executorLogin && decodeRecord(comment.body)?.kind === "claim" && decodeRecord(comment.body).attempt === attempt);
-  assert(attemptClaims.length === 1, "AMBIGUOUS_CLAIM", "Expected one authenticated executor claim");
-  const claim = decodeRecord(attemptClaims[0].body);
-  assert(claim.authorizationId === authorization.authorizationId && claim.pr === prNumber && claim.headSha === expected.headSha, "WRONG_ATTEMPT_OR_PR", "Claim does not bind the authorized PR/head");
-  const attemptCount = comments.filter((comment) => comment.user?.login === expected.executorLogin && decodeRecord(comment.body)?.kind === "claim" && decodeRecord(comment.body).authorizationId === authorization.authorizationId).length;
-  assert(attemptCount <= authorization.maxAttempts, "EXHAUSTED_LIMIT", "Attempt limit exhausted");
-  validateVerdict(verdictSelection.record, expected, authorization, config);
-  assert(verdictSelection.comment.user?.login === verdictSelection.record.actor, "AUTHENTICATION_MISMATCH", "Verdict actor does not match authenticated comment author");
-  const decoded = comments.map((comment) => ({ comment, record: decodeRecord(comment.body) }));
-  assertNoNewerEvidence(decoded, authorizationSelection, "authorization");
-  assertNoNewerEvidence(decoded, verdictSelection, "verdict");
-  for (const prerequisite of authorization.prerequisites) {
-    const prerequisiteIssue = await github.issue(prerequisite.issue);
-    const prerequisiteComments = await github.issueComments(prerequisite.issue);
-    const integrated = prerequisiteComments.some((comment) => {
-      const record = decodeRecord(comment.body);
-      return comment.user?.login === config.appLogin && record?.kind === "integration" && record.mergeCommitSha === prerequisite.integrationSha && record.tree === prerequisite.tree && record.postIntegration?.state === "VERIFIED" && record.postIntegration.runId === prerequisite.postIntegrationRunId && record.postIntegration.conclusion === "success";
-    });
-    assert(prerequisiteIssue.state === "open" || prerequisiteIssue.state === "closed", "ABSENT_PREREQUISITE", "Prerequisite issue is unavailable");
-    assert(integrated, "ABSENT_PREREQUISITE", "Prerequisite lacks authenticated post-integration evidence");
+  const { authorityComment, ...approved } = g;
+  const owner = one(
+    ownerNotes.filter((x) => x.id === authorityComment && x.user.login === g.actor),
+    "missing authenticated owner grant",
+  );
+  insist(
+    same(one(records([owner], [g.actor], "authorization"), "missing authorization").r, approved),
+    "owner authorization changed",
+  );
+  insist(
+    ![ownerNotes, ...issues].some((list) =>
+      records(list, c.ownerLogins, "stop").some((x) => x.r.authorizationId === g.authorizationId),
+    ),
+    "owner hold or pause",
+  );
+  insist(
+    issue.state === "open" &&
+      issueRevision(issue) === s.issueRevision &&
+      ref === main &&
+      c.runtimeSha === main,
+    "issue or trusted main changed",
+  );
+  validateGrant(g, c, clock());
+  const list = issues[g.slots.indexOf(s)];
+  if (c.repository === "pdfpass/pdfpass2" && s.issue >= 39) {
+    const decision = one(
+      records(
+        list.filter((x) => x.id === s.releaseComment),
+        c.ownerLogins,
+        "resume",
+      ),
+      "missing owner resumption decision",
+    );
+    const verified = one(
+      records(
+        list.filter((x) => x.id === s.releaseVerification),
+        c.verifierLogins,
+        "resume-verification",
+      ),
+      "missing independent resumption verification",
+    );
+    insist(
+      [decision, verified].every(
+        ({ r }) =>
+          r.authorizationId === g.authorizationId &&
+          r.issue === s.issue &&
+          r.attempt === s.attempt &&
+          r.policySha === g.policySha,
+      ) &&
+        decision.r.actor !== verified.r.actor &&
+        decision.r.resolution &&
+        verified.r.verdict === "VERIFIED" &&
+        verified.r.decisionDigest === digest(decision.r),
+      "stale HOLD release",
+    );
   }
-  const [files, runs, rulesets] = await Promise.all([github.pullFiles(prNumber), github.checkRuns(expected.headSha), github.rulesets()]);
-  assert(runs.filter((run) => run.name === ACCEPTANCE_GATE).every((run) => run.app?.id === config.appId), "WRONG_CHECK_SOURCE", "Acceptance Gate has an untrusted source");
-  assert(files.length > 0 && files.every((file) => pathAllowed(file.filename, authorization.allowedPaths)), "WRONG_SCOPE", "Candidate contains an unauthorized path");
-  assert(files.every((file) => file.status !== "renamed" || pathAllowed(file.previous_filename, authorization.allowedPaths)), "WRONG_SCOPE", "Candidate rename crosses authorized scope");
-  const fullRulesets = await Promise.all(rulesets.map((item) => github.ruleset(item.id)));
-  validateProtection(fullRulesets, config);
-  validateChecks(runs, verdictSelection.record, config);
-  validateReview(comments, verdictSelection.record, runs, expected.headSha);
-  return { issue, comments, pull, app, expected, authorization, verdict: verdictSelection.record, authorizationComment: authorizationSelection.comment, verdictComment: verdictSelection.comment, files, runs, rulesets: fullRulesets };
+  return list;
 }
+async function authority(ctx, s, main) {
+  const { api, c, g, clock } = ctx;
+  const comments = new Map(
+    await Promise.all(g.slots.map(async (slot) => [slot.issue, await api.comments(slot.issue)])),
+  );
+  const execs = g.slots.map((x) => x.executor);
 
-export function acceptanceOutput(context, checkId) {
-  const { expected, authorization, verdict } = context;
-  return {
-    title: "Independent acceptance verified",
-    summary: `Acceptance Gate passed for ${expected.headSha}`,
-    text: [
-      `Repository: ${expected.repository}`,
-      `Issue: ${expected.issue} (${expected.issueUpdatedAt})`,
-      `Authorization: ${authorization.authorizationId} (${authorization.authorizationUpdatedAt})`,
-      `Attempt: ${expected.attempt}; PR: ${expected.pr}`,
-      `Base: ${expected.baseSha}`,
-      `Head: ${expected.headSha}`,
-      `Tree: ${expected.tree}`,
-      `Verifier: ${verdict.actor}`,
-      `Verdict evidence comment: ${context.verdictComment.id}`,
-      `Acceptance check run: ${checkId}`
-    ].join("\n")
-  };
-}
-
-export async function integrate(context, { github, config, now = Date.now(), runUrl }) {
-  // Re-read every mutable input after the first evaluation, immediately before the gate and merge.
-  const fresh = await loadAndValidate({ github, config, issueNumber: context.expected.issue, prNumber: context.expected.pr, attempt: context.expected.attempt, executorLogin: context.expected.executorLogin, now });
-  assert(fresh.issue.updated_at === context.issue.updated_at && fresh.pull.head.sha === context.pull.head.sha && fresh.pull.base.sha === context.pull.base.sha, "STALE_REVISION", "Candidate changed during acceptance");
-  assert(fresh.verdictComment.updated_at === context.verdictComment.updated_at && fresh.authorizationComment.updated_at === context.authorizationComment.updated_at, "STALE_EVIDENCE", "Authority or verdict changed during acceptance");
-  const currentMain = await github.ref("main");
-  assert(currentMain.object.sha === fresh.expected.baseSha, "STALE_BASE", "main changed immediately before acceptance");
-  const latestRuns = await github.checkRuns(fresh.expected.headSha);
-  const existingGates = latestRuns.filter((run) => run.name === ACCEPTANCE_GATE);
-  assert(existingGates.every((run) => run.app?.id === config.appId), "WRONG_CHECK_SOURCE", "Acceptance Gate has an untrusted source");
-  assert(existingGates.length === 0, "DUPLICATE_OPERATION", "Acceptance Gate already exists; reconcile instead of replaying integration");
-  validateChecks(latestRuns, fresh.verdict, config);
-  validateReview(fresh.comments, fresh.verdict, latestRuns, fresh.expected.headSha);
-  const gate = await github.createCheck({ headSha: fresh.expected.headSha, conclusion: "success", detailsUrl: runUrl, output: acceptanceOutput(fresh, "pending") });
-  let merged;
-  try {
-    merged = await github.merge(fresh.expected.pr, fresh.expected.headSha);
-  } catch (error) {
-    const reconciled = await github.pull(fresh.expected.pr);
-    if (reconciled.merged) {
-      merged = { merged: true, sha: reconciled.merge_commit_sha, message: "Reconciled merged PR after uncertain response" };
-    } else {
-      await github.updateCheck(gate.id, { conclusion: "failure", detailsUrl: runUrl, output: { title: "Integration blocked", summary: "Merge was not confirmed; reconcile before any retry", text: "No automatic retry; inspect the sanitized controller log." } });
-      fail("UNCERTAIN_INTEGRATION", "Merge was not confirmed; no automatic retry");
+  for (const slot of g.slots) {
+    const list = comments.get(slot.issue);
+    const stops = records(list, c.ownerLogins, "stop");
+    insist(!stops.some(({ r }) => r.authorizationId === g.authorizationId), "owner hold or pause");
+    const claims = records(list, execs, "claim").filter((x) => x.r.authorizationId === g.authorizationId);
+    insist(
+      claims.length <= 1 &&
+        claims.every(
+          ({ r }) =>
+            r.attempt === slot.attempt &&
+            r.actor === slot.executor &&
+            r.branch === slot.branch &&
+            r.issue === slot.issue &&
+            r.authorizationRevision === digest(g),
+        ),
+      "conflicting grant claim",
+    );
+    const prs = await api.branchPrs(slot.branch);
+    insist(
+      prs.length <= 1 && (!prs.length || (claims.length === 1 && prs[0].number === claims[0].r.pr)),
+      "unclaimed or reused PR slot",
+    );
+    if (slot === s) insist(prs.length === 1 && claims.length === 1, "missing candidate claim");
+    if (g.slots.indexOf(slot) < g.slots.indexOf(s)) {
+      const prior = one(ledger(list, c, slot.attempt), "predecessor not verified").r;
+      insist(
+        prior.authorizationRevision === digest(g) && prior.state === "POST-INTEGRATION VERIFIED",
+        "predecessor not verified",
+      );
+      insist(
+        same(await verifyPush(api, prior.mergeSha, prior.post.runId), prior.post),
+        "stale predecessor verification",
+      );
     }
+    if (g.slots.indexOf(slot) > g.slots.indexOf(s))
+      insist(!claims.length && !prs.length, "concurrent attempt");
   }
-  assert(merged.merged === true && isSha(merged.sha), "UNCERTAIN_INTEGRATION", "GitHub did not confirm integration");
-  const integration = await github.commit(merged.sha);
-  assert(integration.commit.tree.sha === fresh.expected.tree, "INTEGRATION_TREE_MISMATCH", "Integrated tree differs from accepted tree");
-  await github.updateCheck(gate.id, { conclusion: "success", detailsUrl: runUrl, output: acceptanceOutput(fresh, gate.id) });
-  const integrationRecord = {
-    schema: 1, kind: "integration", repository: config.repository, issue: fresh.expected.issue,
-    issueUpdatedAt: fresh.expected.issueUpdatedAt, policySha: config.policySha,
-    authorizationId: fresh.authorization.authorizationId, authorizationUpdatedAt: fresh.authorization.authorizationUpdatedAt,
-    attempt: fresh.expected.attempt, pr: fresh.expected.pr, baseSha: fresh.expected.baseSha,
-    headSha: fresh.expected.headSha, tree: fresh.expected.tree, actor: config.appLogin,
-    issuedAt: new Date(now).toISOString(), expiresAt: new Date(now + 24 * 60 * 60 * 1000).toISOString(),
-    verdictCommentId: fresh.verdictComment.id, acceptanceCheckRunId: gate.id,
-    mergeActor: config.appLogin, mergeCommitSha: merged.sha, integrationTree: integration.commit.tree.sha,
-    postIntegration: { state: "PENDING", workflow: "verification.yml", event: "push" }
+  return liveBoundary(ctx, s, main);
+}
+
+export async function evaluate(ctx, s) {
+  const { api, c, g, clock } = ctx;
+  validateGrant(g, c, clock());
+  const comments = await authority(ctx, s, c.runtimeSha);
+  const claim = one(
+    records(comments, [s.executor], "claim").filter((x) => x.r.authorizationId === g.authorizationId),
+    "claim absent",
+  ).r;
+  insist(Number.isSafeInteger(claim.pr) && claim.pr > 0, "invalid claim PR");
+  const pr = await api.pull(claim.pr);
+  insist(
+    pr.number === claim.pr &&
+      pr.state === "open" &&
+      !pr.draft &&
+      !pr.merged &&
+      pr.user.login === s.executor &&
+      pr.base.ref === "main" &&
+      pr.base.sha === c.runtimeSha &&
+      pr.base.repo.full_name === c.repository &&
+      pr.head.repo.full_name === c.repository &&
+      pr.head.ref === s.branch,
+    "wrong PR or delivery principal",
+  );
+  const [head, prospective, issue, files, commits, closing, runs, prComments] = await Promise.all([
+    api.commit(pr.head.sha),
+    api.commit(pr.merge_commit_sha),
+    api.issue(s.issue),
+    api.files(pr.number),
+    api.commits(pr.number),
+    api.closing(pr.number),
+    api.checks(pr.head.sha),
+    api.comments(pr.number),
+  ]);
+  const b = {
+    ...bound(g, s),
+    pr: pr.number,
+    headSha: pr.head.sha,
+    baseSha: c.runtimeSha,
+    tree: head.commit.tree.sha,
   };
-  const body = `## #${fresh.expected.issue} · Attempt \`${fresh.expected.attempt}\` — INTEGRATED\n\nTrusted App \`${config.appLogin}\` integrated the independently accepted candidate. Post-integration verification is pending; dependencies and closure remain blocked.\n\n${encodeRecord(integrationRecord)}`;
-  const comment = await github.createIssueComment(fresh.expected.issue, body);
-  return { ...fresh, gate, merge: merged, integration, integrationComment: comment, integrationRecord };
+  insist(
+    sha(b.headSha) &&
+      sha(b.tree) &&
+      same(
+        prospective.parents.map((p) => p.sha),
+        [b.baseSha, b.headSha],
+      ) &&
+      prospective.commit.tree.sha === b.tree,
+    "prospective merge differs",
+  );
+  insist(
+    issue.state === "open" &&
+      issueRevision(issue) === s.issueRevision &&
+      !issue.pull_request &&
+      (!issue.labels.some((l) => l.name === "experiment") || s.allowExperimentIntegration === true),
+    "issue not eligible",
+  );
+  insist(
+    files.length > 0 &&
+      files.length < 3000 &&
+      files.length === pr.changed_files &&
+      files.every((f) =>
+        [f.filename, ...(f.status === "renamed" ? [f.previous_filename] : [])].every(
+          (p) =>
+            pathAllowed(p, s.paths) &&
+            !/^(?:\.github\/|tools\/acceptance-controller\/|docs\/(?:acceptance-controller|kilo-|legacy-issue-execution)|AGENTS\.md$|REVIEW\.md$)/i.test(
+              p,
+            ),
+        ),
+      ),
+    "incomplete or unauthorized diff",
+  );
+  insist(
+    closing === 0 &&
+      commits.length === pr.commits &&
+      commits.length < 250 &&
+      [pr.body || "", pr.title, ...commits.map((x) => x.commit.message)].every(
+        (t) =>
+          !/\b(?:clos(?:e[sd]?|ing)|fix(?:e[sd]|ing)?|resolv(?:e[sd]?|ing))\s*:?\s+(?:[\w.-]+\/[\w.-]+)?(?:#\d|https?:\/\/)/i.test(
+            t,
+          ),
+      ),
+    "possible automatic issue closure",
+  );
+  binding(claim, b, clock());
+  const { comment, r: v } = one(
+    records(comments, c.verifierLogins, "verdict").filter(
+      (x) => x.r.attempt === s.attempt && x.r.pr === b.pr,
+    ),
+    "missing or conflicting independent verdict",
+  );
+  binding(v, b, clock());
+  insist(
+    v.verdict === "VERIFIED" &&
+      v.executorLogin === s.executor &&
+      v.actor !== s.executor &&
+      v.actor !== c.appLogin,
+    "not independently verified",
+  );
+  verifyCriteria(v, s, criteria(issue.body));
+  review(runs, prComments, v, b, c);
+  const prRuns = await api.prRuns(b.headSha, b.branch);
+  const latest = prRuns.sort((a, b) => b.run_number - a.run_number)[0];
+  insist(
+    latest?.event === "pull_request" &&
+      latest.head_branch === b.branch &&
+      latest.head_repository?.full_name === c.repository &&
+      latest.path === ".github/workflows/verification.yml" &&
+      latest.head_sha === b.headSha &&
+      latest.status === "completed" &&
+      latest.conclusion === "success",
+    "candidate Verification did not succeed",
+  );
+  const verifiedJobs = await api.jobs(latest);
+  for (const check of v.requiredChecks.filter((e) => e.appId === 15368)) {
+    const j = one(
+      verifiedJobs.filter((j) => j.name === check.name),
+      "missing or ambiguous candidate Verification job",
+    );
+    insist(
+      j.run_id === latest.id &&
+        j.id === check.checkRunId &&
+        j.head_sha === b.headSha &&
+        j.status === "completed" &&
+        j.conclusion === "success",
+      "candidate check from wrong Verification attempt",
+    );
+  }
+  await protection(api, c);
+  await verifyPush(api, b.baseSha);
+  for (const p of s.prerequisites) {
+    insist(
+      sha(p.sha) &&
+        sha(p.tree) &&
+        Number.isSafeInteger(p.issue) &&
+        Number.isSafeInteger(p.runId) &&
+        (await api.commit(p.sha)).commit.tree.sha === p.tree,
+      "invalid approved prerequisite",
+    );
+    const pc = await api.comments(p.issue);
+    const evidence = one(
+      pc.filter((x) => x.id === p.commentId && [c.appLogin, ...c.ownerLogins].includes(x.user.login)),
+      "missing prerequisite attestation",
+    );
+    insist(digest(evidence.body) === p.commentDigest, "changed prerequisite attestation");
+    await verifyPush(api, p.sha, p.runId);
+  }
+  return {
+    b,
+    claim,
+    v,
+    verdictCommentId: comment.id,
+    revision: digest([claim, v, comment.updated_at]),
+    runs,
+  };
 }
 
-export async function verifyPostIntegration({ github, config, issueNumber, attempt, now = Date.now() }) {
-  const [issue, comments] = await Promise.all([github.issue(issueNumber), github.issueComments(issueNumber)]);
-  const integrations = comments.map((comment) => ({ comment, record: decodeRecord(comment.body) }))
-    .filter(({ record }) => record?.kind === "integration" && record.attempt === attempt && record.actor === config.appLogin);
-  assert(integrations.length === 1, "AMBIGUOUS_EVIDENCE", "Expected one integration record");
-  const { comment, record } = integrations[0];
-  assert(comment.user?.login === config.appLogin && record.repository === config.repository && record.issue === issueNumber, "AUTHENTICATION_MISMATCH", "Integration provenance mismatch");
-  const main = await github.ref("main");
-  assert(main.object.sha === record.mergeCommitSha, "STALE_INTEGRATION", "main has advanced; reconcile before post-integration verification");
-  const integration = await github.commit(record.mergeCommitSha);
-  assert(integration.commit.tree.sha === record.tree, "INTEGRATION_TREE_MISMATCH", "Integrated tree mismatch");
-  const runs = await github.workflowRuns("verification.yml", "push", "main");
-  const matching = runs.workflow_runs.filter((run) => run.head_sha === record.mergeCommitSha && run.event === "push" && run.name === "Verification");
-  assert(matching.length === 1, "POST_INTEGRATION_MISSING", "Expected one main Verification push run");
-  const run = matching[0];
-  assert(run.status === "completed" && run.conclusion === "success", "POST_INTEGRATION_FAILED", "Main Verification did not succeed");
-  const jobs = await github.request(github.repoPath(`/actions/runs/${run.id}/jobs?per_page=100`));
-  const applicable = jobs.jobs.filter((job) => job.name !== "Kilo review gate");
-  assert(applicable.length === 4 && applicable.every((job) => job.conclusion === "success" && job.head_sha === record.mergeCommitSha), "POST_INTEGRATION_FAILED", "Main Verification jobs are incomplete or unsuccessful");
-  const updated = { ...record, postIntegration: { state: "VERIFIED", workflow: "verification.yml", event: "push", runId: run.id, runUpdatedAt: run.updated_at, conclusion: run.conclusion, verifiedAt: new Date(now).toISOString() } };
-  const body = comment.body.replace(/## .*? — INTEGRATED/, `## #${issueNumber} · Attempt \`${attempt}\` — POST-INTEGRATION VERIFIED`).replace(/<!-- pdfpass2-acceptance:v1[\s\S]*?-->/, encodeRecord(updated));
-  await github.updateIssueComment(comment.id, body);
-  return { record: updated, run, jobs: applicable };
+async function mergedEvidence(api, c, r) {
+  const pr = await api.pull(r.pr);
+  insist(
+    pr.merged &&
+      pr.merged_by?.login === c.appLogin &&
+      pr.base.ref === "main" &&
+      pr.base.repo.full_name === c.repository &&
+      pr.head.sha === r.headSha &&
+      sha(pr.merge_commit_sha),
+    "unconfirmed App merge",
+  );
+  const commit = await api.commit(pr.merge_commit_sha);
+  insist(
+    same(
+      commit.parents.map((p) => p.sha),
+      [r.baseSha, r.headSha],
+    ) &&
+      commit.commit.tree.sha === r.tree &&
+      (await api.main()) === pr.merge_commit_sha,
+    "unexpected merge ancestry/tree/destination",
+  );
+  return pr.merge_commit_sha;
 }
-
-export function errorOutput(error) {
-  const code = error instanceof EvidenceError ? error.code : "CONTROLLER_ERROR";
-  const digest = createHash("sha256").update(String(error.message)).digest("hex").slice(0, 12);
-  return { title: "Acceptance Gate blocked", summary: `${code}: acceptance/integration denied`, text: `Fail-closed diagnostic ${digest}. Inspect the sanitized controller log; no automatic retry.` };
+async function persist(api, comment, r) {
+  const text = body(r);
+  const updated = await api.edit(comment.id, text);
+  insist(
+    updated.body === text && updated.id === comment.id && updated.user.login === r.actor,
+    "integration readback failed",
+  );
+  return r;
+}
+function integrationReceipt(ctx, r, gate, mergeSha) {
+  return {
+    ...r,
+    state: "INTEGRATED",
+    gateId: gate.id,
+    mergeActor: ctx.c.appLogin,
+    mergeSha,
+  };
+}
+export async function processIssue(ctx, n, { manual = false, postRun = null, verdictId = null } = {}) {
+  const { api, c, g, clock } = ctx;
+  const s = oneSlot(g, n);
+  const entries = ledger(await api.comments(n), c, s.attempt);
+  if (entries.length) {
+    const { comment, r } = one(entries, "duplicate integration intents");
+    insist(r.authorizationRevision === digest(g), "stale operation");
+    if (r.state === "POST-INTEGRATION VERIFIED") return r;
+    if (r.state === "INTENT") {
+      insist(manual, "existing intent; reconcile only");
+      const gate = one(
+        (await api.checks(r.headSha)).filter(
+          (x) => x.name === gateName && x.app?.id === c.appId && x.external_id === operationKey(r),
+        ),
+        "missing or ambiguous intent check",
+      );
+      let mergeSha;
+      try {
+        mergeSha = await mergedEvidence(api, c, r);
+      } catch (error) {
+        await api.finish(gate.id, "failure");
+        throw error;
+      }
+      return persist(api, comment, integrationReceipt(ctx, r, gate, mergeSha));
+    }
+    insist(r.state === "INTEGRATED" && (manual || postRun), "not a post-integration event");
+    insist((await mergedEvidence(api, c, r)) === r.mergeSha, "integration changed");
+    const post = await verifyPush(api, r.mergeSha, postRun?.id);
+    insist(!postRun || postRun.run_attempt === post.runAttempt, "stale workflow event");
+    await authority(ctx, s, r.mergeSha);
+    insist(
+      same(await verifyPush(api, r.mergeSha, post.runId), post) && (await api.main()) === r.mergeSha,
+      "post-integration evidence changed",
+    );
+    await liveBoundary(ctx, s, r.mergeSha);
+    return persist(api, comment, { ...r, state: "POST-INTEGRATION VERIFIED", post });
+  }
+  insist(!postRun, "no integration intent");
+  const x = await evaluate(ctx, s);
+  insist(
+    (manual || x.verdictCommentId === verdictId) && !x.runs.some((r) => r.name === gateName),
+    "stale event or existing gate",
+  );
+  const intent = {
+    schema: 1,
+    kind: "integration",
+    actor: c.appLogin,
+    ...x.b,
+    state: "INTENT",
+    verdictCommentId: x.verdictCommentId,
+    verifier: x.v.actor,
+    checkRunIds: x.v.requiredChecks.map((r) => r.checkRunId),
+    review: x.v.review,
+    revision: x.revision,
+  };
+  const note = await api.note(n, body(intent));
+  insist(note.body === body(intent) && note.user.login === c.appLogin, "intent readback failed");
+  const gate = await api.gate(x.b.headSha, operationKey(x.b));
+  let mergeSha;
+  try {
+    const fresh = await evaluate(ctx, s);
+    insist(same(fresh.b, x.b) && fresh.revision === x.revision, "stale acceptance");
+    await api.finish(gate.id, "success");
+    const final = await evaluate(ctx, s);
+    insist(same(final.b, x.b) && final.revision === x.revision, "changed evidence");
+    const live = await authority(ctx, s, x.b.baseSha);
+    const latest = one(
+      records(live, c.verifierLogins, "verdict").filter(
+        (z) => z.r.attempt === s.attempt && z.r.pr === x.b.pr,
+      ),
+      "changed verdict",
+    );
+    const claim = one(
+      records(live, [s.executor], "claim").filter((z) => z.r.authorizationId === g.authorizationId),
+      "changed claim",
+    );
+    insist(digest([claim.r, latest.r, latest.comment.updated_at]) === x.revision, "changed verdict or claim");
+    for (const record of [g, claim.r, latest.r]) current(record, clock());
+    // Never retry PUT. The PR, parents and destination determine the result even on transport loss.
+    try {
+      await api.merge(x.b.pr, x.b.headSha);
+    } catch {
+      /* read back below */
+    }
+    mergeSha = await mergedEvidence(api, c, intent);
+  } catch (error) {
+    await api.finish(gate.id, "failure");
+    throw error;
+  }
+  // A lost receipt write cannot unmerge a proven integration. Leave its intent and real gate intact.
+  return persist(api, note, integrationReceipt(ctx, intent, gate, mergeSha));
 }

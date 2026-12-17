@@ -2,6 +2,8 @@
 
 This owner-designated record supports [sequential gated-PR execution](kilo-execution.md) under [AGENTS.md](../AGENTS.md). It is authoritative only on `main` after separate owner authorization, independent review and protected integration of the governance candidate, followed by explicit controller activation. A candidate cannot authorize itself. A positive replacement must pin independently reviewed policies on authoritative `main` and cannot contradict stricter issue terms. The retained path preserves existing links.
 
+A future protected grant pins the authenticated owner issue record and preallocates the ordered issue/attempt/branch slots described in the [controller evidence contract](acceptance-controller.md#evidence-and-routine-flow). This transition contains no machine-readable grant.
+
 ## Transition record — NOT AUTHORIZED
 
 | Field | Value |
