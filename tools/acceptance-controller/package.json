@@ -1,0 +1,13 @@
+{
+  "name": "pdfpass2-acceptance-controller",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic, vendor-neutral protected PR acceptance and integration controller",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

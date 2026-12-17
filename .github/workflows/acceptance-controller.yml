@@ -1,0 +1,81 @@
+name: Acceptance Controller
+
+# Inactive until the owner installs/configures the dedicated App and enables this
+# workflow after the replacement policy is independently accepted and integrated.
+# It always executes the trusted main revision; candidate code is never checked out.
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Controller operation
+        type: choice
+        options: [integrate, post-integration]
+        required: true
+      issue:
+        description: Issue number
+        type: number
+        required: true
+      attempt:
+        description: Durable attempt ID
+        type: string
+        required: true
+      pr:
+        description: Candidate PR number (integrate only)
+        type: number
+        required: false
+      executor:
+        description: Authenticated executor login (integrate only)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdfpass2-main-integration
+  cancel-in-progress: false
+
+jobs:
+  controller:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.PDFPASS2_ACCEPTANCE_ACTIVATED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: acceptance-controller
+    permissions:
+      contents: read
+    steps:
+      - name: Mint repository-scoped short-lived App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PDFPASS2_ACCEPTANCE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PDFPASS2_ACCEPTANCE_APP_PRIVATE_KEY }}
+          owner: pdfpass
+          repositories: pdfpass2
+          permission-actions: read
+          permission-administration: read
+          permission-checks: write
+          permission-contents: write
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
+      - name: Read trusted controller configuration
+        id: config
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/contents/tools/acceptance-controller/config.json?ref=${GITHUB_SHA}" --jq '.content' | base64 -d > "$RUNNER_TEMP/acceptance-config.json"
+          node -e 'const c=require(process.argv[1]); if(c.policySha!==process.env.GITHUB_SHA) throw new Error("Controller policy revision does not match trusted main")' "$RUNNER_TEMP/acceptance-config.json"
+      - name: Run deterministic acceptance controller
+        shell: bash
+        env:
+          ACCEPTANCE_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          ACCEPTANCE_CONFIG: ${{ runner.temp }}/acceptance-config.json
+          ACCEPTANCE_OPERATION: ${{ inputs.operation }}
+          ACCEPTANCE_ISSUE: ${{ inputs.issue }}
+          ACCEPTANCE_ATTEMPT: ${{ inputs.attempt }}
+          ACCEPTANCE_PR: ${{ inputs.pr }}
+          ACCEPTANCE_EXECUTOR: ${{ inputs.executor }}
+        run: node tools/acceptance-controller/bin/run.js

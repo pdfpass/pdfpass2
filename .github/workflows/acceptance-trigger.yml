@@ -1,0 +1,54 @@
+name: Acceptance Trigger
+
+# This trusted-main workflow only validates and forwards an authenticated verdict.
+# It never checks out or executes candidate code. The controller remains inactive
+# until its App, environment, rulesets and replacement authorization are configured.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdfpass2-main-integration
+  cancel-in-progress: false
+
+jobs:
+  forward-verdict:
+    if: github.event_name == 'issue_comment' && !github.event.issue.pull_request && github.event.action == 'created' && vars.PDFPASS2_ACCEPTANCE_ACTIVATED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: acceptance-controller
+    permissions:
+      contents: read
+    steps:
+      - name: Mint repository-scoped short-lived App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PDFPASS2_ACCEPTANCE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PDFPASS2_ACCEPTANCE_APP_PRIVATE_KEY }}
+          owner: pdfpass
+          repositories: pdfpass2
+          permission-actions: write
+          permission-administration: read
+          permission-checks: read
+          permission-contents: read
+          permission-issues: read
+          permission-metadata: read
+          permission-pull-requests: read
+      - name: Read trusted controller configuration
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/contents/tools/acceptance-controller/config.json?ref=${GITHUB_SHA}" --jq '.content' | base64 -d > "$RUNNER_TEMP/acceptance-config.json"
+          node -e 'const c=require(process.argv[1]); if(c.policySha!==process.env.GITHUB_SHA) throw new Error("Controller policy revision does not match trusted main")' "$RUNNER_TEMP/acceptance-config.json"
+      - name: Forward authenticated independent verdict
+        shell: bash
+        env:
+          ACCEPTANCE_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          ACCEPTANCE_CONFIG: ${{ runner.temp }}/acceptance-config.json
+        run: node tools/acceptance-controller/bin/trigger.js
