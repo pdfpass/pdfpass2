@@ -34,7 +34,7 @@ Use [MainPresenter](src/PDFPass2.Presentation/Main/MainPresenter.cs) and [host l
 Read the applicable execution contract before selection or implementation. Read-only analysis, reviews and planning require no implementation confirmation. Neither a role name nor a trigger grants authorization.
 
 - **Legacy:** For an individually confirmed issue, follow [legacy issue execution](docs/legacy-issue-execution.md). Do not execute if active branch rules make the authorized delivery route incompatible; obtain an owner decision. Experiments retain their explicit issue restrictions.
-- **Sequential gated PR:** Follow [sequential gated-PR execution](docs/kilo-execution.md) only under an effective [owner authorization](docs/kilo-batch-authorization.md) and after verifying its minimum safeguards. Issue restrictions and this file still bind. Do not mix contracts or use a different route to evade a hold.
+- **Sequential gated PR:** Follow [sequential gated-PR execution](docs/kilo-execution.md) only under an effective [owner authorization](docs/kilo-batch-authorization.md), verified safeguards and the activated [acceptance controller](docs/acceptance-controller.md). Issue restrictions and this file still bind. Do not mix contracts or use a different route to evade a hold.
 
 These are natural-language instructions, not authority or agent-specific commands. Run the [read-only compatibility check](docs/kilo-execution.md#agent-compatibility-check) in each preferred agent before adopting them there.
 
@@ -44,7 +44,7 @@ These are natural-language instructions, not authority or agent-specific command
 | `Execute next` | Reconcile unfinished attempts first; select only the next eligible issue under the applicable contract. Without valid authority, report the tentative candidate and request the applicable owner decision; do not start or skip a hold. |
 | `Verify #N` | Independently assess the exact submitted revision against its original approved issue and policy. Ask for candidate identity if ambiguous. |
 
-Apply the policy at the original authorization revision, not candidate-modified instructions. Executors cannot approve their own work. The owner separately records acceptance and merges on the gated-PR route; legacy delivery remains subject to its own contract. Closure always requires separate authority.
+Apply the policy at the original authorization revision, not candidate-modified instructions. Executors cannot approve their own work. On the activated gated-PR route, an independent verdict and trusted App provide acceptance and protected merge without routine owner action; legacy delivery remains subject to its own contract. Closure always requires separate authority.
 
 ## Verification
 

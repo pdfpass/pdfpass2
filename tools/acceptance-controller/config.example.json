@@ -1,0 +1,10 @@
+{
+  "repository": "pdfpass/pdfpass2",
+  "policySha": "REPLACE_WITH_ALREADY_INTEGRATED_POLICY_SHA",
+  "appId": 0,
+  "installationId": 0,
+  "appSlug": "pdfpass2-acceptance",
+  "appLogin": "pdfpass2-acceptance[bot]",
+  "ownerLogins": ["pdfpass"],
+  "verifierLogins": ["REPLACE_WITH_INDEPENDENT_VERIFIER"]
+}

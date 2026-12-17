@@ -1,0 +1,61 @@
+name: Acceptance Controller
+on:
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: [Verification]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Authorized issue to reconcile (never retry an uncertain merge)
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+jobs:
+  controller:
+    if: >-
+      github.ref == 'refs/heads/main' && vars.PDFPASS2_ACCEPTANCE_ACTIVATED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push') ||
+       (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+        contains(fromJSON(vars.PDFPASS2_ACCEPTANCE_VERIFIERS || '[]'), github.event.comment.user.login) &&
+        contains(github.event.comment.body, 'pdfpass2-acceptance:v1')))
+    concurrency:
+      group: pdfpass2-main-integration
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: acceptance-controller
+    env:
+      PDFPASS2_ACCEPTANCE_RULESET_PINS: ${{ vars.PDFPASS2_ACCEPTANCE_RULESET_PINS }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify trusted policy and protected configuration
+        run: node tools/acceptance-controller/dispatch.js --preflight
+      - name: Mint token for this installation only
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PDFPASS2_ACCEPTANCE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PDFPASS2_ACCEPTANCE_APP_PRIVATE_KEY }}
+          permission-actions: read
+          permission-administration: read
+          permission-checks: write
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Validate event and reconcile one authorized operation
+        env:
+          ACCEPTANCE_APP_TOKEN: ${{ steps.app.outputs.token }}
+          ACCEPTANCE_APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          ACCEPTANCE_INSTALLATION: ${{ steps.app.outputs.installation-id }}
+        run: node tools/acceptance-controller/dispatch.js
