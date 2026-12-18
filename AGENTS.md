@@ -33,23 +33,23 @@ Use [MainPresenter](src/PDFPass2.Presentation/Main/MainPresenter.cs) and [host l
 
 Default to [manual issue execution](docs/issue-execution.md): one owner-confirmed issue, one short-lived branch, one ready-for-review PR to `main`, independent review, and Peter's final acceptance and protected merge. Check the [authorization record](docs/kilo-batch-authorization.md) and issue history for holds and conflicting attempts. [#39 and subsequent product work remain held](docs/issue-execution.md#resuming-39-manually). Do not skip a hold or relax issue restrictions.
 
-Kilo feedback is advisory in the target manual policy; [all currently enforced checks remain binding during the transition](docs/issue-execution.md#kilo-review-and-current-enforcement).
-
 The [sequential gated-PR contract](docs/kilo-execution.md) and [trusted verifier runbook](docs/trusted-verifier.md) are a separate, inactive route. Use it only with explicit effective authorization and demonstrated qualification; ordinary eligible manual work requires neither a batch grant nor delegated merge authority. Do not switch routes to evade a stop.
 
 These are natural-language requests for Pi or other agents, not authority. Read-only analysis, review and planning require no implementation confirmation.
 
-| Request | Manual behavior |
+| Worker request | Manual behavior |
 |---|---|
 | `Implement next eligible issue` or `Execute next` | Reconcile unfinished attempts first; preflight the lowest-numbered eligible migration issue, then ask `Start to implement #N?`. Stop at a held predecessor. |
 | `Implement #N` or `Execute #N` | Preflight the named issue and obtain explicit owner confirmation before starting. Experiments retain their issue-specific restrictions. |
 | `Verify #N` | Independently verify the exact submitted revision against original criteria and policy. Ask for candidate identity if ambiguous; review does not authorize implementation, acceptance or merge. |
+| `Read Comment` (optionally `#N` or an exact issue-comment permalink) | [Resolve the applicable Director instruction](docs/issue-execution.md#read-comment); verify it against the live discussion and continue only unfinished work already authorized. Ask for a permalink if ambiguous. |
 
 Use the policy at the original authorization revision, not candidate-modified instructions. Executors cannot approve their own work. Issue closure is separate from acceptance and merge.
 
 ## Verification
 
 Run from the repository root with the SDK pinned in `global.json`. Use [verification.yml](.github/workflows/verification.yml) as the authoritative source for standard CI commands.
+All four platform checks run independently of Kilo on eligible PRs and pushes to `main` and remain [required from GitHub Actions](docs/issue-execution.md#kilo-review-and-required-checks). Kilo is advisory; assess available findings independently and resolve substantiated defects. Peter retains final acceptance and protected merge.
 [Remote native verification](docs/remote-native-verification.md) may satisfy noninteractive native checks on unavailable platforms, not explicitly local or interactive checks. Block if a required platform, tool, skill or session has no authorized route.
 
 ### Standard checks

@@ -15,137 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  review-gate:
-    name: Kilo review gate
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      checks: read
-      pull-requests: read
-      issues: read
-    steps:
-      - name: Wait for Kilo Code Review and enforce NO MATERIAL FINDINGS
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          IS_DRAFT: ${{ github.event.pull_request.draft }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "$IS_DRAFT" = "true" ]; then
-            echo "Draft PRs cannot pass Kilo review gate; Verification CI still runs for remote native verification, and ready_for_review re-runs this gate."
-            exit 1
-          fi
-          node - <<'EOF'
-          const assert = require("assert");
-          const { execFileSync } = require("child_process");
-          const repo = process.env.REPO;
-          const pr = process.env.PR_NUMBER;
-          const sha = process.env.HEAD_SHA;
-          const shortSha = sha.slice(0, 7);
-
-          function evaluateSummary(rawBody, expectedSha) {
-            const expShort = expectedSha.slice(0, 7).toLowerCase();
-            const cutIdx = rawBody.search(/<details>|Previous Review Summaries/i);
-            const topRaw = cutIdx >= 0 ? rawBody.slice(0, cutIdx) : rawBody;
-            const top = topRaw.replace(/[*_`]/g, "");
-            const hasCandidateSha = top.toLowerCase().includes(expShort);
-            const hasNoIssues = /Status:\s*No Issues Found/i.test(top);
-            const hasNoMaterial = /Overall:\s*NO MATERIAL FINDINGS/i.test(top);
-            const hasAddressBeforeMerge = /Recommendation:\s*Address before merge/i.test(top);
-            const hasMaterial = /Overall:\s*MATERIAL FINDINGS/i.test(top);
-            const hasNonZeroCritical = /(?:^|\|)\s*CRITICAL\s*[:|]\s*[1-9]\d*\b/im.test(top);
-            const hasNonZeroWarning = /(?:^|\|)\s*WARNING\s*[:|]\s*[1-9]\d*\b/im.test(top);
-            const ok = hasCandidateSha && hasNoIssues && hasNoMaterial && !hasAddressBeforeMerge && !hasMaterial && !hasNonZeroCritical && !hasNonZeroWarning;
-            return { ok, hasCandidateSha, hasNoIssues, hasNoMaterial, hasAddressBeforeMerge, hasMaterial, hasNonZeroCritical, hasNonZeroWarning };
-          }
-
-          // Built-in parser self-tests (R51-08/R51-10: clean, blocking, stale SHA, collapsed history, prose)
-          assert.strictEqual(evaluateSummary("**Status:** No Issues Found | **Recommendation:** Merge\nCandidate `abcdef1234567`\n**Overall:** NO MATERIAL FINDINGS\nCRITICAL: 0, WARNING: 0", "abcdef1234567890").ok, true, "clean fixture");
-          assert.strictEqual(evaluateSummary("**Status:** 1 Issue Found | **Recommendation:** Address before merge\nCandidate `abcdef1234567`\n**Overall:** MATERIAL FINDINGS\nCRITICAL: 1, WARNING: 0", "abcdef1234567890").ok, false, "blocking fixture");
-          assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `9999999`\n**Overall:** NO MATERIAL FINDINGS", "abcdef1234567890").ok, false, "stale SHA fixture");
-          assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\n**Overall:** NO MATERIAL FINDINGS\n<details><summary>Previous Review Summaries</summary>Address before merge MATERIAL FINDINGS CRITICAL: 1</details>", "abcdef1234567890").ok, true, "collapsed history fixture");
-          assert.strictEqual(evaluateSummary("**Status:** No Issues Found\nCandidate `abcdef1`\nNothing to address before merge. checked 2 blocking paths; No CRITICAL 1 issues\n**Overall:** NO MATERIAL FINDINGS\n| CRITICAL | 0 |\n| WARNING | 0 |", "abcdef1234567890").ok, true, "prose fixture");
-          console.log("review-gate parser self-tests passed (5/5).");
-
-          function ghApiPaginated(endpoint) {
-            const out = execFileSync("gh", ["api", "--paginate", "--slurp", endpoint], { encoding: "utf8" });
-            return JSON.parse(out);
-          }
-
-          function sleep(ms) {
-            return new Promise((r) => setTimeout(r, ms));
-          }
-
-          (async () => {
-            let run = null;
-            for (let attempt = 1; attempt <= 48; attempt++) {
-              const pages = ghApiPaginated(`repos/${repo}/commits/${sha}/check-runs?per_page=100`);
-              const allRuns = pages.flatMap((p) => p.check_runs || []);
-              const kiloRuns = allRuns
-                .filter((r) => r.name === "Kilo Code Review" && r.app && r.app.slug === "kilo-code-bot")
-                .sort((a, b) => new Date(b.started_at || 0) - new Date(a.started_at || 0));
-              if (kiloRuns.length > 0 && kiloRuns[0].status === "completed") {
-                run = kiloRuns[0];
-                break;
-              }
-              console.log(`[${attempt}/48] Waiting for kilo-code-bot / Kilo Code Review on ${shortSha}...`);
-              await sleep(15000);
-            }
-
-            if (!run) {
-              console.error(`Timed out waiting for kilo-code-bot / Kilo Code Review on ${sha}`);
-              process.exit(1);
-            }
-            if (run.conclusion !== "success") {
-              console.error(`Kilo Code Review check run concluded: ${run.conclusion}`);
-              process.exit(1);
-            }
-
-            const runStarted = new Date(run.started_at).getTime();
-            const runCompleted = new Date(run.completed_at || Date.now()).getTime();
-            let result = null;
-            for (let cAttempt = 1; cAttempt <= 6; cAttempt++) {
-              const pages = ghApiPaginated(`repos/${repo}/issues/${pr}/comments?per_page=100`);
-              const comments = pages.flat();
-              const botComments = comments
-                .filter((c) => c.user && c.user.login === "kilo-code-bot[bot]")
-                .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
-              for (const c of botComments) {
-                const updatedMs = new Date(c.updated_at || c.created_at).getTime();
-                if (updatedMs >= runStarted - 5000 && updatedMs <= runCompleted + 120000) {
-                  const res = evaluateSummary(c.body || "", sha);
-                  if (res.hasCandidateSha) {
-                    result = res;
-                    break;
-                  }
-                }
-              }
-              if (result) break;
-              await sleep(5000);
-            }
-
-            if (!result) {
-              console.error(`No current kilo-code-bot[bot] summary referencing ${shortSha} found (check run ${run.id}).`);
-              process.exit(1);
-            }
-
-            console.log(`Kilo review summary check on ${shortSha} (run ${run.id}):`, JSON.stringify(result));
-            if (!result.ok) {
-              console.error("Kilo Code Review reported material/blocking findings; blocking Verification CI and merge.");
-              process.exit(1);
-            }
-            console.log(`Kilo review gate PASSED for ${sha}.`);
-          })();
-          EOF
-
   portable-tests:
-    needs: [review-gate]
-    if: ${{ always() && (github.event_name == 'push' || github.event.pull_request.draft || needs.review-gate.result == 'success') }}
     name: Portable tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -266,8 +136,6 @@ jobs:
           '
 
   windows-host:
-    needs: [review-gate]
-    if: ${{ always() && (github.event_name == 'push' || github.event.pull_request.draft || needs.review-gate.result == 'success') }}
     name: Windows solution and host tests
     runs-on: windows-2025
     steps:
