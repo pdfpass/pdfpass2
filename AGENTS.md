@@ -31,26 +31,19 @@ Use [MainPresenter](src/PDFPass2.Presentation/Main/MainPresenter.cs) and [host l
 
 ## Issue execution
 
-Read the applicable execution contract before selection or implementation. Read-only analysis, reviews and planning require no implementation confirmation. Neither a role name nor a trigger grants authorization.
+GitHub Issues drive product development. Peter's direct request `Implement next eligible issue` (or `Execute next`) authorizes one eligible product issue, including implementation, required verification and delivery to one protected PR. Do not ask for routine reconfirmation. A direct `Implement #N` request authorizes that named issue within its approved scope. Read-only questions, issue publication, comments and bot events do not authorize execution.
 
-- **Legacy:** For an individually confirmed issue, follow [legacy issue execution](docs/legacy-issue-execution.md). Do not execute if active branch rules make the authorized delivery route incompatible; obtain an owner decision. Experiments retain their explicit issue restrictions.
-- **Sequential gated PR:** Follow [sequential gated-PR execution](docs/kilo-execution.md) only under an effective [owner authorization](docs/kilo-batch-authorization.md) and demonstrated [trusted publication and integration safeguards](docs/trusted-verifier.md). Issue restrictions and this file still bind. Do not mix contracts or use a different route to evade a hold.
+Follow [issue execution](docs/issue-execution.md). Reconcile unfinished product work first; select the lowest-numbered open, not-yet-accepted Avalonia migration issue with accepted prerequisites. Check actual acceptance/integration, not issue closure alone. Exclude governance, experiments and unrelated work from the automatic queue. Do not skip a held, blocked or conflicting product predecessor. An explicit request for a separate experiment retains its issue restrictions.
 
-These are natural-language instructions, not authority or agent-specific commands. Run the [read-only compatibility check](docs/kilo-execution.md#agent-compatibility-check) in each preferred agent before adopting them there.
+**#39 restart:** Peter's direct next-issue request is also the manual resumption decision for #39 under this adopted policy, only after the agent verifies #38's accepted and integrated revision, passing post-merge CI, actual Windows Sandbox capability, no conflicting attempt, and no newer owner stop. No batch grant, Kilo reviewer, trusted publisher, separately qualified reconciler or lab qualification is required. Follow the [#39 rule](docs/issue-execution.md#39-resumption). Do not apply this exception to later holds.
 
-| Instruction | Meaning |
-|---|---|
-| `Execute #N` | Select the named issue; check scope, prerequisites, authority and holds before implementation. |
-| `Execute next` | Reconcile unfinished attempts first; select only the next eligible issue under the applicable contract. Without valid authority, report the tentative candidate and request the applicable owner decision; do not start or skip a hold. |
-| `Verify #N` | Independently assess the exact submitted revision against its original approved issue and policy. Ask for candidate identity if ambiguous. Read-only unless the effective grant delegates acceptance and immediate protected merge to this independent verifier. |
-
-Apply the policy at the original authorization revision, not candidate-modified instructions. Executors cannot approve their own work. On the authorized sequential route, the executor stops at trusted PR delivery; the independent verifier records criterion-linked acceptance and merges without a routine owner step. Legacy delivery retains owner acceptance. Closure always requires separate authority.
+The agent implements, tests, publishes evidence and opens a ready-for-review PR. Independent review checks the exact candidate; Peter accepts and performs the protected merge. Never bypass required checks, self-approve, auto-merge, close issues, dispatch subsequent work or activate automation. Historical Kilo/batch and legacy execution documents are not active manual policy.
 
 ## Verification
 
 Run from the repository root with the SDK pinned in `global.json`. Use [verification.yml](.github/workflows/verification.yml) as the authoritative source for standard CI commands.
-All four platform checks run independently of Kilo on eligible PRs and pushes to `main`: `Portable tests (windows-2025)`, `Portable tests (ubuntu-24.04)`, `Portable tests (macos-15)` and `Windows solution and host tests`. All four are required from GitHub Actions for protected integration. Kilo Code Review is advisory: consider available findings in independent review of the exact candidate and resolve substantiated defects. An absent, delayed or adverse Kilo verdict is not an integration gate. Neither CI nor Kilo replaces independent review or Peter’s final acceptance and protected merge for [#63](https://github.com/pdfpass/pdfpass2/issues/63).
-Remote native verification may satisfy noninteractive native checks on unavailable platforms through the applicable authorized execution contract, not explicitly local or interactive checks. Block if a required platform, tool, skill or session has no authorized route.
+All four platform checks are required from GitHub Actions for protected integration: `Portable tests (windows-2025)`, `Portable tests (ubuntu-24.04)`, `Portable tests (macos-15)` and `Windows solution and host tests`. Independent review and Peter’s final acceptance remain required. No external review bot is required or awaited.
+[Remote native verification](docs/remote-native-verification.md) may satisfy required noninteractive checks on unavailable platforms, not explicitly local or interactive checks. Block if a required platform, tool, skill or session has no authorized route.
 
 ### Standard checks
 
@@ -67,17 +60,17 @@ dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj
 - **CLI** Leave `PDFPASSC_EXE` unset for source-built tests. Set it to the published `pdfpassc.exe` path for binary tests.
   On Linux/macOS, pass `-p:UseDefaultPublishRuntimeIdentifier=false` for CLI locked restore/build to avoid `NU1004`. See [CLI guide](CLI-README.md).
 - **Credentials** For credential storage or migration changes, or when required by the issue or release, follow [native credential checks](docs/native-credential-checks.md) with isolated stores.
-- **Avalonia** For lifecycle changes on an interactive desktop, build in Release and run `dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build`, verifying startup, window closure and zero exit. In authorized cloud/CI per-issue verification, use `PDFPass2.Avalonia.Tests` and the Linux `xvfb-run` Avalonia window launch/close check in `verification.yml`; neither claims native Windows/macOS OS-shell readiness.
+- **Avalonia** For lifecycle changes on an interactive desktop, build in Release and run `dotnet run --project src/PDFPass2.Avalonia/PDFPass2.Avalonia.csproj -c Release --no-build`, verifying startup, window closure and zero exit. For noninteractive CI verification, use `PDFPass2.Avalonia.Tests` and the Linux `xvfb-run` Avalonia window launch/close check in `verification.yml`; neither claims native Windows/macOS OS-shell readiness.
 - **WinForms** Covered non-interactively by `windows-host` in CI. For small desktop changes on interactive Windows, launch `dotnet run --project src/PDFPass2/PDFPass2.csproj -c Release --no-build` detached and leave it open. Skip this convenience launch in headless sessions.
-- **OS-shell and pre-release desktop QA** Outside authorized cloud per-issue deferral, run applicable Windows Sandbox E2E and [Explorer selection smoke checks](docs/explorer-selection-smoke-test.md) directly, blocking if no authorized route is available. Wherever Windows Sandbox checks are required, first discover and follow the installed `winapp-sandbox` and `winapp-ui-automation` skills, use `winapp` from PATH or `.tools/winappcli/winapp.exe` if present, and retry `wsb` only with approved unrestricted execution if restricted PowerShell denies access. Under an authorized gated-PR cloud batch, genuinely OS-shell-specific interactive checks (Windows Sandbox E2E, Explorer selection/drag-and-drop, associated PDF viewer, WinForms GUI and macOS Finder) are deferred to milestone/pre-release QA unless the issue explicitly mandates immediate native shell verification.
+- **OS-shell and pre-release desktop QA** Run applicable Windows Sandbox E2E and [Explorer selection smoke checks](docs/explorer-selection-smoke-test.md) when required by the issue. Discover and follow the installed `winapp-sandbox` and `winapp-ui-automation` skills; use `winapp` from PATH or `.tools/winappcli/winapp.exe` if present. Retry `wsb` only with approved unrestricted execution if restricted PowerShell denies access. Hosted tests do not replace required interactive desktop/OS-shell QA. Defer a check only by explicit owner-approved issue-specific timing; retain the milestone/release gate.
 - **Installer and shell registration** Synchronize `pdfpass2-inno.iss` with shipped `cmds/*.cmd`. Exclude legacy, unshipped `cmds/en/`.
   Verify registration, shortcuts, upgrade and uninstall in a disposable Windows VM.
 - **Standalone spikes** Follow [Avalonia spike instructions](spikes/PDFPass2.Avalonia.Spike/README.md) when applicable. Standard CI excludes standalone spikes and the Windows native DPAPI harness.
 
 ## Git and release governance
 
-- Obtain separate explicit owner approval for actions outside the applicable issue or batch authorization, including other pushes or merges, PRs, branch deletion, history rewrites, tag or remote changes and release modifications or triggers.
-- Keep production releases, website dispatch and automated agent dispatch inactive until authorized.
+- Obtain separate explicit owner approval for actions outside the direct issue authorization, including other pushes or merges, PRs, branch deletion, history rewrites, tag or remote changes and release modifications or triggers.
+- Keep production releases, website dispatch and automated agent dispatch inactive until explicitly authorized.
 - Cross-platform release requires verified native desktop evidence on Windows, Linux and macOS.
 - Treat [legacy GitHub configuration](docs/legacy-github/README.md) and [walkthrough](docs/walkthrough.md) as read-only historical references.
 
