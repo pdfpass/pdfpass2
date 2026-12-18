@@ -1,19 +1,11 @@
-# Sequential gated-PR authorization record
+# Inactive sequential authorization record
 
-This is the owner-designated record for [sequential gated-PR execution](kilo-execution.md) under [AGENTS.md](../AGENTS.md). It is authoritative only on `main` after separate owner authorization, independent review and owner merge of the dedicated governance PR. A candidate cannot authorize itself. A later positive authorization must itself be separately owner-authorized and owner-merged through the protected route, and must not contradict stricter issue terms. The retained path preserves existing links.
+No sequential/batch authorization is active. PROD-BATCH-F-001 is retired. The sole manual workflow is [issue execution](issue-execution.md). Manual work does not require batch authorization, Kilo, a trusted publisher or a qualification lab.
+
+The [previous authorization record](https://github.com/pdfpass/pdfpass2/blob/e1aa9f0834024bb26ee7f7d5324a61dc85c0924c/docs/kilo-batch-authorization.md) remains available at its original revision for history; it does not authorize or block new manual work outside its scope.
 
 ## Replacement record — NOT AUTHORIZED
 
-| Field | Value |
-|---|---|
-| Repository / destination | `pdfpass/pdfpass2` / `main`; `pdfpass/PDFPass` remains read-only. |
-| Authorization ID / policy revision | No active replacement ID or approved execution policy SHA. A future positive record must name both, pinning the applicable policies to an independently reviewed revision on authoritative `main`. |
-| Scope / eligible issues | None. Specify the ordered eligible issues, approved specifications, prerequisites and exclusions. This record does not authorize product work, lab activity, release, or automation changes. |
-| Actors and allowed actions | No implementation, dispatch, PR/CI trigger, correction, acceptance, merge or progression granted by this record. Read-only planning/review remains possible under repository policy. A future record must list the restricted executor, trusted publisher and independent verifier identities, permitted operations (including immediate protected merge and post-merge verification), evidence and handoff routes, and authenticated owner pause/revocation channel. |
-| Limits / spend / deadlines / validity | Zero attempts, corrections, concurrent attempts, PRs and spend; no execution window, wait deadline, or permission to start. A future record must give explicit bounds for each, at most one active attempt and one PR per issue. |
-| Stop conditions | No active approval; unverified minimum safeguards; explicit hold/stop; stale or conflicting authority/evidence; expired/depleted limits; unmet issue prerequisites or required checks; uncertain exclusive claim or action outcome. Fail closed. |
-| Native QA | No carried-forward deferral grants authority here. Before relying on any allowed deferral, the future effective record must specify the issue, check, timing and retained milestone/release evidence. Existing verified results and recorded deferrals remain historical evidence; no native QA requirement is dropped. |
+No active ID, scope, actors, attempts, spend or automatic dispatch. No delegated integration authority. An automation or batch route would require a separately approved policy and authorization.
 
-The [#54 policy](https://github.com/pdfpass/pdfpass2/blob/cfe54cc06b79b1ae957d6e03a19c45b0661d177d/docs/kilo-execution.md) and [inactive record](https://github.com/pdfpass/pdfpass2/blob/cfe54cc06b79b1ae957d6e03a19c45b0661d177d/docs/kilo-batch-authorization.md) govern until separately authorized adoption under that policy. PROD-BATCH-F-001 stays retired. Preserve original grants, decisions, evidence and holds at their own revisions; neither [#56](https://github.com/pdfpass/pdfpass2/issues/56) nor [PR #57](https://github.com/pdfpass/pdfpass2/pull/57) supplies authority. Adoption alone grants nothing. Require [isolated qualification](trusted-verifier.md#qualification) and verified live safeguards before use.
-
-**HOLD: [#39](https://github.com/pdfpass/pdfpass2/issues/39) and subsequent work remain held from dispatch.** Preserve the [existing BLOCKED disposition](https://github.com/pdfpass/pdfpass2/issues/39#issuecomment-7737820602). Resumption requires a separately verified owner decision under an effective replacement authorization and demonstrated minimum safeguards, including independent verification and restricted protected integration. No policy merge, change to QA timing, green check or recovered capability releases this hold or activates automation, VASE, releases or website dispatch.
+The original #39 BLOCKED record remains preserved. After the new manual policy is adopted, [the #39 resumption rule](issue-execution.md#39-resumption) governs manual selection: direct owner request, verified #38 acceptance/integration, actual Windows Sandbox availability, and no competing attempt or newer hold. Subsequent explicit issue holds, automated dispatch and release restrictions remain intact.

@@ -1,4 +1,6 @@
-# Legacy issue execution
+# Legacy issue execution (historical)
+
+**Inactive.** Use [issue execution](issue-execution.md) for all new manual work. Retained only to interpret historical attempts under their original policy revision.
 
 Execute one issue per implementation request. Read-only analysis, reviews and planning require no implementation confirmation.
 

@@ -1,6 +1,6 @@
 # Trusted verifier runbook
 
-For [sequential execution](kilo-execution.md) only. **Inactive.** Setup, isolated qualification and activation each require explicit owner authority. Reuse existing agents and GitHub; no new service or gate.
+**Inactive historical runbook.** It does not apply to the [manual workflow](issue-execution.md). No separate trusted publisher, qualification lab or delegated integration is required for new manual product work. Kept for historical review only.
 
 ## Prove the route before use
 
