@@ -31,25 +31,24 @@ Use [MainPresenter](src/PDFPass2.Presentation/Main/MainPresenter.cs) and [host l
 
 ## Issue execution
 
-Read the applicable execution contract before selection or implementation. Read-only analysis, reviews and planning require no implementation confirmation. Neither a role name nor a trigger grants authorization.
+Default to [manual issue execution](docs/issue-execution.md): one owner-confirmed issue, one short-lived branch, one ready-for-review PR to `main`, independent review, and Peter's final acceptance and protected merge. Check the [authorization record](docs/kilo-batch-authorization.md) and issue history for holds and conflicting attempts. [#39 and subsequent product work remain held](docs/issue-execution.md#resuming-39-manually). Do not skip a hold or relax issue restrictions.
 
-- **Legacy:** For an individually confirmed issue, follow [legacy issue execution](docs/legacy-issue-execution.md). Do not execute if active branch rules make the authorized delivery route incompatible; obtain an owner decision. Experiments retain their explicit issue restrictions.
-- **Sequential gated PR:** Follow [sequential gated-PR execution](docs/kilo-execution.md) only under an effective [owner authorization](docs/kilo-batch-authorization.md) and demonstrated [trusted publication and integration safeguards](docs/trusted-verifier.md). Issue restrictions and this file still bind. Do not mix contracts or use a different route to evade a hold.
+The [sequential gated-PR contract](docs/kilo-execution.md) and [trusted verifier runbook](docs/trusted-verifier.md) are a separate, inactive route. Use it only with explicit effective authorization and demonstrated qualification; ordinary eligible manual work requires neither a batch grant nor delegated merge authority. Do not switch routes to evade a stop.
 
-These are natural-language instructions, not authority or agent-specific commands. Run the [read-only compatibility check](docs/kilo-execution.md#agent-compatibility-check) in each preferred agent before adopting them there.
+These are natural-language requests for Pi or other agents, not authority. Read-only analysis, review and planning require no implementation confirmation.
 
-| Instruction | Meaning |
+| Request | Manual behavior |
 |---|---|
-| `Execute #N` | Select the named issue; check scope, prerequisites, authority and holds before implementation. |
-| `Execute next` | Reconcile unfinished attempts first; select only the next eligible issue under the applicable contract. Without valid authority, report the tentative candidate and request the applicable owner decision; do not start or skip a hold. |
-| `Verify #N` | Independently assess the exact submitted revision against its original approved issue and policy. Ask for candidate identity if ambiguous. Read-only unless the effective grant delegates acceptance and immediate protected merge to this independent verifier. |
+| `Implement next eligible issue` or `Execute next` | Reconcile unfinished attempts first; preflight the lowest-numbered eligible migration issue, then ask `Start to implement #N?`. Stop at a held predecessor. |
+| `Implement #N` or `Execute #N` | Preflight the named issue and obtain explicit owner confirmation before starting. Experiments retain their issue-specific restrictions. |
+| `Verify #N` | Independently verify the exact submitted revision against original criteria and policy. Ask for candidate identity if ambiguous; review does not authorize implementation, acceptance or merge. |
 
-Apply the policy at the original authorization revision, not candidate-modified instructions. Executors cannot approve their own work. On the authorized sequential route, the executor stops at trusted PR delivery; the independent verifier records criterion-linked acceptance and merges without a routine owner step. Legacy delivery retains owner acceptance. Closure always requires separate authority.
+Use the policy at the original authorization revision, not candidate-modified instructions. Executors cannot approve their own work. Issue closure is separate from acceptance and merge.
 
 ## Verification
 
 Run from the repository root with the SDK pinned in `global.json`. Use [verification.yml](.github/workflows/verification.yml) as the authoritative source for standard CI commands.
-Remote native verification may satisfy noninteractive native checks on unavailable platforms through the applicable authorized execution contract, not explicitly local or interactive checks. Block if a required platform, tool, skill or session has no authorized route.
+[Remote native verification](docs/remote-native-verification.md) may satisfy noninteractive native checks on unavailable platforms, not explicitly local or interactive checks. Block if a required platform, tool, skill or session has no authorized route.
 
 ### Standard checks
 
@@ -75,7 +74,7 @@ dotnet test tests/PDFPass2.Presentation.Tests/PDFPass2.Presentation.Tests.csproj
 
 ## Git and release governance
 
-- Obtain separate explicit owner approval for actions outside the applicable issue or batch authorization, including other pushes or merges, PRs, branch deletion, history rewrites, tag or remote changes and release modifications or triggers.
+- Obtain separate explicit owner approval for actions outside the applicable issue or other effective authorization, including other pushes or merges, PRs, branch deletion, history rewrites, tag or remote changes and release modifications or triggers.
 - Keep production releases, website dispatch and automated agent dispatch inactive until authorized.
 - Cross-platform release requires verified native desktop evidence on Windows, Linux and macOS.
 - Treat [legacy GitHub configuration](docs/legacy-github/README.md) and [walkthrough](docs/walkthrough.md) as read-only historical references.
