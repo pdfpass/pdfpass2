@@ -49,6 +49,7 @@ Apply the policy at the original authorization revision, not candidate-modified 
 ## Verification
 
 Run from the repository root with the SDK pinned in `global.json`. Use [verification.yml](.github/workflows/verification.yml) as the authoritative source for standard CI commands.
+All four platform checks run independently of Kilo on eligible PRs and pushes to `main`. For the [#63 transition](https://github.com/pdfpass/pdfpass2/issues/63), both Kilo checks remain required for protected integration until a separately authorized ruleset change is verified. Platform results and Kilo review evidence are separate; neither replaces independent review of the exact candidate or Peter’s final acceptance and protected merge decision for #63.
 Remote native verification may satisfy noninteractive native checks on unavailable platforms through the applicable authorized execution contract, not explicitly local or interactive checks. Block if a required platform, tool, skill or session has no authorized route.
 
 ### Standard checks

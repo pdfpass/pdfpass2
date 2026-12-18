@@ -136,7 +136,7 @@ jobs:
 
             console.log(`Kilo review summary check on ${shortSha} (run ${run.id}):`, JSON.stringify(result));
             if (!result.ok) {
-              console.error("Kilo Code Review reported material/blocking findings; blocking Verification CI and merge.");
+              console.error("Kilo Code Review did not meet the required review gate criteria; platform verification runs independently.");
               process.exit(1);
             }
             console.log(`Kilo review gate PASSED for ${sha}.`);
@@ -144,8 +144,6 @@ jobs:
           EOF
 
   portable-tests:
-    needs: [review-gate]
-    if: ${{ always() && (github.event_name == 'push' || github.event.pull_request.draft || needs.review-gate.result == 'success') }}
     name: Portable tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -266,8 +264,6 @@ jobs:
           '
 
   windows-host:
-    needs: [review-gate]
-    if: ${{ always() && (github.event_name == 'push' || github.event.pull_request.draft || needs.review-gate.result == 'success') }}
     name: Windows solution and host tests
     runs-on: windows-2025
     steps:
