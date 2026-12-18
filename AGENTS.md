@@ -33,6 +33,8 @@ Use [MainPresenter](src/PDFPass2.Presentation/Main/MainPresenter.cs) and [host l
 
 Default to [manual issue execution](docs/issue-execution.md): one owner-confirmed issue, one short-lived branch, one ready-for-review PR to `main`, independent review, and Peter's final acceptance and protected merge. Check the [authorization record](docs/kilo-batch-authorization.md) and issue history for holds and conflicting attempts. [#39 and subsequent product work remain held](docs/issue-execution.md#resuming-39-manually). Do not skip a hold or relax issue restrictions.
 
+Kilo feedback is advisory in the target manual policy; [all currently enforced checks remain binding during the transition](docs/issue-execution.md#kilo-review-and-current-enforcement).
+
 The [sequential gated-PR contract](docs/kilo-execution.md) and [trusted verifier runbook](docs/trusted-verifier.md) are a separate, inactive route. Use it only with explicit effective authorization and demonstrated qualification; ordinary eligible manual work requires neither a batch grant nor delegated merge authority. Do not switch routes to evade a stop.
 
 These are natural-language requests for Pi or other agents, not authority. Read-only analysis, review and planning require no implementation confirmation.
