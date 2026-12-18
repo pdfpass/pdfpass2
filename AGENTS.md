@@ -37,12 +37,12 @@ Follow [issue execution](docs/issue-execution.md). Reconcile unfinished product 
 
 **#39 restart:** Peter's direct next-issue request is also the manual resumption decision for #39 under this adopted policy, only after the agent verifies #38's accepted and integrated revision, passing post-merge CI, actual Windows Sandbox capability, no conflicting attempt, and no newer owner stop. No batch grant, Kilo reviewer, trusted publisher, separately qualified reconciler or lab qualification is required. Follow the [#39 rule](docs/issue-execution.md#39-resumption). Do not apply this exception to later holds.
 
-The agent implements, tests, publishes evidence and opens a ready-for-review PR. Independent review checks the exact candidate; Peter accepts and performs the protected merge. Never bypass required checks, self-approve, auto-merge, close issues, dispatch subsequent work or activate automation. Historical Kilo/batch and legacy execution documents are not active manual policy.
+The agent implements, tests, publishes evidence and opens a ready-for-review PR. Peter reviews the PR and evidence, accepts the exact candidate and performs the protected merge. A separate reviewer is optional only when Peter requests one. Never bypass required checks, self-approve, auto-merge, close issues, dispatch subsequent work or activate automation. Historical Kilo/batch and legacy execution documents are not active manual policy.
 
 ## Verification
 
 Run from the repository root with the SDK pinned in `global.json`. Use [verification.yml](.github/workflows/verification.yml) as the authoritative source for standard CI commands.
-All four platform checks are required from GitHub Actions for protected integration: `Portable tests (windows-2025)`, `Portable tests (ubuntu-24.04)`, `Portable tests (macos-15)` and `Windows solution and host tests`. Independent review and Peter’s final acceptance remain required. No external review bot is required or awaited.
+All four platform checks are required from GitHub Actions for protected integration: `Portable tests (windows-2025)`, `Portable tests (ubuntu-24.04)`, `Portable tests (macos-15)` and `Windows solution and host tests`. Peter reviews the results and retains final acceptance. No additional reviewer, external review bot or review verdict is required or awaited.
 [Remote native verification](docs/remote-native-verification.md) may satisfy required noninteractive checks on unavailable platforms, not explicitly local or interactive checks. Block if a required platform, tool, skill or session has no authorized route.
 
 ### Standard checks

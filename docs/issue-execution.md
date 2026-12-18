@@ -28,9 +28,9 @@ On failure/block, report the concrete cause and smallest next action. Do not sta
 
 ## 3. Review and integration
 
-A separate reviewer checks the complete diff against the original issue, original policy and exact candidate/base, using [REVIEW.md](../REVIEW.md) and actual check/evidence results. An executor cannot approve its own work. If the head or base changes, review the new revision. Resolve material findings before acceptance.
+Peter reviews the PR and the product agent's evidence against the original issue criteria and exact candidate/base. Resolve material findings before acceptance. A separate agent review is optional, only when Peter explicitly requests it; [REVIEW.md](../REVIEW.md) is available as guidance, not an additional gate. The product agent cannot self-approve or merge.
 
-Peter alone accepts the exact reviewed candidate and merges via a protected PR with an expected-head guard. Verify required checks and live protections; do not bypass them. Before the next issue starts, verify the integrated revision and successful main Verification run on that SHA. Issue closure is separate and not needed to credit accepted work. No unattended dispatch or automatic integration.
+Peter alone accepts the candidate and merges via a protected PR with an expected-head guard. Verify required checks and live protections; do not bypass them. If the candidate changes, Peter reviews the updated results. Before the next issue starts, the product agent verifies the integrated revision and successful main Verification run on that SHA. Issue closure is separate and not needed to credit accepted work. No unattended dispatch or automatic integration.
 
 ## 39 resumption
 
