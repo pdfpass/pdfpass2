@@ -37,6 +37,7 @@ public sealed class LocalizationServiceTests
         Assert.NotNull(resources);
         Assert.False(string.IsNullOrWhiteSpace(resources.GetString(nameof(Strings.UnlockSourceChanged))));
         Assert.False(string.IsNullOrWhiteSpace(resources.GetString(nameof(Strings.DevelopmentUnlockHint))));
+        Assert.False(string.IsNullOrWhiteSpace(resources.GetString(nameof(Strings.DevelopmentRecoveryHint))));
         Assert.False(string.IsNullOrWhiteSpace(resources.GetString(nameof(Strings.DevelopmentLockDescription))));
     }
 

@@ -201,6 +201,7 @@ namespace PDFPass2.Resources
         public string OutputPathRejected => _localization.GetString(nameof(OutputPathRejected));
         public string EnterOutputFilename => _localization.GetString(nameof(EnterOutputFilename));
         public string DevelopmentLockDescription => _localization.GetString(nameof(DevelopmentLockDescription));
+        public string DevelopmentRecoveryHint => _localization.GetString(nameof(DevelopmentRecoveryHint));
         public string DevelopmentUnlockHint => _localization.GetString(nameof(DevelopmentUnlockHint));
         public string LockSourceChanged => _localization.GetString(nameof(LockSourceChanged));
         public string UnlockSourceChanged => _localization.GetString(nameof(UnlockSourceChanged));

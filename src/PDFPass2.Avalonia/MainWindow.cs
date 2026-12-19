@@ -124,6 +124,7 @@ public sealed class MainWindow : Window
         });
         reset.IsEnabled = false;
         Action<bool>? resetPasswords = null;
+        Action? resetMode = null;
         var pick = PathButton(strings.SelectLocalPdf, "SelectLocalPdf", PickAndInspectAsync);
         var applyInput = PathButton(strings.ApplyPath, "ApplyInputPath", ApplyInputAsync);
         var pickFolder = PathButton(strings.SelectOutputFolder, "SelectOutputFolder", PickFolderAsync);
@@ -148,6 +149,13 @@ public sealed class MainWindow : Window
         Action updateActions = () => { };
         if (locking is not null)
         {
+            var standard = new RadioButton { Content = strings.StandardMode, IsChecked = true };
+            var recovery = new RadioButton { Content = strings.RecoveryMode };
+            AutomationProperties.SetAutomationId(standard, "StandardUnlockMode");
+            AutomationProperties.SetAutomationId(recovery, "RecoveryUnlockMode");
+            var choices = CommandRow(standard, recovery);
+            panel.Children.Add(choices);
+            resetMode = () => standard.IsChecked = true;
             var hint = new TextBlock
             {
                 Text = strings.DevelopmentUnlockHint, TextWrapping = TextWrapping.Wrap, IsVisible = false
@@ -167,8 +175,14 @@ public sealed class MainWindow : Window
             updateActions = () =>
             {
                 var locked = _view.IsInputLocked;
+                var recover = recovery.IsChecked == true;
+                choices.IsVisible = locked && locking.HasInspectedSource && reset.IsEnabled;
                 setUserLabel(locked ? strings.Password : strings.UserPassword);
-                hint.IsVisible = unlockButton.IsVisible = locked;
+                hint.Text = recover ? $"{strings.RecoveryModeDescription} {strings.DevelopmentRecoveryHint}" :
+                    strings.DevelopmentUnlockHint;
+                hint.IsVisible = locked && (!recover || choices.IsVisible);
+                unlockButton.Content = recover ? strings.Recover : strings.Unlock;
+                unlockButton.IsVisible = locked;
                 lockButton.IsVisible = generate.IsVisible = ownerGroup.IsVisible = !locked;
                 lockButton.IsEnabled = CanWrite(locked: false);
                 unlockButton.IsEnabled = CanWrite(locked: true);
@@ -178,6 +192,11 @@ public sealed class MainWindow : Window
                 user.RevealPassword = owner.RevealPassword = false;
                 if (clearUserPassword)
                     _view.UserPassword = "";
+            };
+            recovery.IsCheckedChanged += (_, _) =>
+            {
+                resetPasswords(true);
+                updateActions();
             };
             updateActions();
             input.TextChanged += (_, _) => updateActions();
@@ -193,6 +212,7 @@ public sealed class MainWindow : Window
                 if (!CanWrite(locked))
                     return;
 
+                var recover = locked && recovery.IsChecked == true;
                 user.RevealPassword = false;
                 if (!locked)
                     owner.RevealPassword = false;
@@ -200,12 +220,13 @@ public sealed class MainWindow : Window
                 if (!await Task.Run(() => locking.IsCurrentSource(path)))
                     await dialogs.ShowErrorAsync(locked ? strings.UnlockSourceChanged : strings.LockSourceChanged);
                 else if (locked)
-                    await _presenter.UnlockAsync(recovery: false);
+                    await _presenter.UnlockAsync(recovery: recover);
                 else
                     await _presenter.LockAsync();
 
                 if (!locking.HasInspectedSource)
                 {
+                    resetMode();
                     mode.Text = $"{strings.InspectionLockState}:";
                     reset.IsEnabled = false;
                 }
@@ -300,6 +321,7 @@ public sealed class MainWindow : Window
         async Task CommitInputAsync(string display, string? path, string basePath)
         {
             // Reapplying the same path can inspect another file; don't carry the unlock credential over.
+            resetMode?.Invoke();
             resetPasswords?.Invoke(_view.IsInputLocked);
             _view.SetStatus("");
             input.Text = committedInputText = display;

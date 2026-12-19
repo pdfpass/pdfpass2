@@ -516,13 +516,16 @@
     <value>Pripravené · Pôvodný súbor zostane zachovaný</value>
   </data>
     <data name="DevelopmentLockDescription" xml:space="preserve">
-    <value>Vývojový režim zamykania a odomknutia. K dispozícii je iba zamykanie a štandardné odomknutie PDF. Obnova, vodotlač, spúšťanie programov, otváranie alebo zobrazenie výstupu v priečinku a automatické zatvorenie sú zakázané.</value>
+    <value>Vývojový režim zamykania a odomknutia. K dispozícii je zamykanie, štandardné odomknutie a obnova PDF. Vodotlač, spúšťanie programov, otváranie alebo zobrazenie výstupu v priečinku a automatické zatvorenie sú zakázané.</value>
   </data>
     <data name="LockSourceChanged" xml:space="preserve">
     <value>Zdrojové PDF sa zmenilo alebo už nie je čitateľné. Pred zamknutím potvrďte cestu alebo súbor znova vyberte.</value>
   </data>
     <data name="UnlockSourceChanged" xml:space="preserve">
     <value>Zdrojové PDF sa zmenilo alebo už nie je čitateľné. Pred odomknutím potvrďte cestu alebo súbor znova vyberte.</value>
+  </data>
+    <data name="DevelopmentRecoveryHint" xml:space="preserve">
+    <value>Režim obnovy používajte iba pri dokumentoch, ktoré vlastníte alebo na ktorých obnovu máte oprávnenie. Pôvodný súbor zostane zachovaný.</value>
   </data>
     <data name="DevelopmentUnlockHint" xml:space="preserve">
     <value>Štandardné odomknutie vyžaduje heslo udeľujúce plné oprávnenia, zvyčajne heslo vlastníka.</value>
