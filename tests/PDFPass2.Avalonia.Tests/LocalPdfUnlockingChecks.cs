@@ -292,15 +292,13 @@ internal static class LocalPdfUnlockingChecks
             Assert.Equal(strings.FileNotExist, view.Status);
             AssertActions(locked: false, enabled: false);
 
-            // Recovery, other sources and shell actions stay refused even for an inspected locked source.
+            // Other sources and shell actions stay refused even for an inspected locked source.
             var adapters = new DevelopmentAdapters(new DesktopPdfOperations(new PdfUtils(new PdfFileSystem())),
                 allowLock: true);
             Assert.True(adapters.IsLocked(ownerOnly));
             Assert.True(adapters.IsPasswordWithFullPermissions(ownerOnly, OwnerPassword));
-            Assert.Throws<NotSupportedException>(() =>
-                adapters.Unlock(ownerOnly, late, OwnerPassword, recovery: true, overwrite: false));
-            Assert.Throws<NotSupportedException>(() =>
-                adapters.Unlock(ownerOnly, late, OwnerPassword, recovery: true, overwrite: true));
+            Assert.Throws<PdfSourceChangedException>(() =>
+                adapters.Unlock(source, late, OwnerPassword, recovery: true, overwrite: true));
             Assert.Throws<PdfSourceChangedException>(() =>
                 adapters.Unlock(source, late, OwnerPassword, recovery: false, overwrite: false));
             Assert.Throws<PdfSourceChangedException>(() =>
@@ -396,6 +394,173 @@ internal static class LocalPdfUnlockingChecks
                 if (message is not null)
                     Assert.Contains(dialog.GetLogicalDescendants().OfType<TextBlock>(), block => block.Text == message);
                 return dialog;
+            }
+        }
+        finally
+        {
+            foreach (var pending in window.OwnedWindows.ToArray())
+                pending.Close();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await HostLifecycleTests.WaitForIdleAsync(view, timeout.Token);
+            window.Close();
+            directory.Delete(recursive: true);
+        }
+    }
+
+    internal static async Task RunRecoveryAsync(CancellationToken token)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var source = Path.Combine(directory.FullName, "protected.pdf");
+        var noOpenPassword = Path.Combine(directory.FullName, "owner-only.pdf");
+        var destination = Path.Combine(directory.FullName, "protected-unlocked.pdf");
+        var settings = new JsonSettingsStore(Path.Combine(directory.FullName, "settings.json"));
+        settings.Write("language", "en");
+        foreach (var preference in new[] { "run_after", "open_after", "show_folder_after", "close_after", "always_default_owner_password" })
+            settings.Write(preference, true);
+        var settingsPath = Path.Combine(directory.FullName, "settings.json");
+        var preferences = File.ReadAllBytes(settingsPath);
+        var secret = new FixtureSecretStore();
+        WriteLocked(source, ReaderPassword, 2);
+        WriteLocked(noOpenPassword, null, 1);
+        var original = File.ReadAllBytes(source);
+        var originalOwnerOnly = File.ReadAllBytes(noOpenPassword);
+        var window = new MainWindow(new DevelopmentPreferences(settings, secret), DevelopmentPdfMode.Lock);
+        var view = (MainViewModel)window.DataContext!;
+        var strings = new LocalizationService("en").Strings;
+        var statuses = new List<string>();
+        view.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(MainViewModel.Status))
+                statuses.Add(view.Status);
+        };
+        window.Show();
+        try
+        {
+            await Idle();
+            var standard = Find<RadioButton>("StandardUnlockMode");
+            var recovery = Find<RadioButton>("RecoveryUnlockMode");
+            var action = Find<Button>("UnlockLocalPdf");
+            var password = Find<TextBox>("ReadingPassword");
+            Assert.False(recovery.IsEffectivelyVisible);
+            await Apply("LocalPdfInputPath", "ApplyInputPath", source);
+            Assert.True(standard.IsChecked);
+            Assert.Equal(strings.Unlock, action.Content);
+            await Enter(ReaderPassword);
+            Click(action);
+            await Dismiss(strings.Information, strings.OwnerPasswordRequired);
+            Assert.True(standard.IsChecked);
+            Assert.False(File.Exists(destination));
+            Assert.DoesNotContain(strings.StatusRecovering, statuses);
+
+            recovery.IsChecked = true;
+            Assert.False(standard.IsChecked);
+            Assert.Equal(strings.Recover, action.Content);
+            Assert.Contains(strings.DevelopmentRecoveryHint, Find<TextBlock>("LocalPdfUnlockHint").Text);
+            Assert.Empty(view.UserPassword);
+            Assert.False(File.Exists(destination));
+            Assert.DoesNotContain(strings.StatusRecovering, statuses);
+            foreach (var rejected in new[] { "", WrongPassword })
+            {
+                await Enter(rejected);
+                Click(action);
+                await Dismiss(strings.ErrorTitle, strings.IncorrectPassword);
+                Assert.False(File.Exists(destination));
+            }
+
+            File.WriteAllBytes(destination, Sentinel);
+            await Enter(ReaderPassword);
+            Click(action);
+            var overwrite = await Dialog(strings.Warning, strings.ConfirmOverwriteFile);
+            var settingsButton = Find<Button>("DevelopmentSettings");
+            Assert.All(new Control[] { standard, recovery, action, password, settingsButton,
+                Find<TextBox>("LocalPdfInputPath"), Find<TextBox>("LocalPdfOutputPath") },
+                control => Assert.False(control.IsEffectivelyEnabled));
+            Click(action);
+            Click(settingsButton);
+            window.Close();
+            Assert.True(window.IsVisible);
+            Assert.Same(overwrite, Assert.Single(window.OwnedWindows));
+            ClickDialog(overwrite, strings.DialogCancel);
+            await Idle();
+            Assert.Equal(Sentinel, File.ReadAllBytes(destination));
+            Assert.True(recovery.IsChecked);
+            Assert.DoesNotContain(strings.StatusRecovering, statuses);
+            Click(action);
+            await Dismiss(strings.Warning, strings.ConfirmOverwriteFile, strings.DialogReplace);
+            Assert.Equal(strings.StatusCompleted, view.Status);
+            Assert.Contains(strings.StatusRecovering, statuses);
+            CheckUnlocked(destination, 2);
+            Assert.True(window.IsVisible);
+            Assert.Equal(original, File.ReadAllBytes(source));
+
+            await Apply("LocalPdfOutputPath", "ApplyOutputPath", Path.Combine(directory.FullName, ".", "protected.pdf"));
+            Click(action);
+            await Dismiss(strings.ErrorTitle, strings.SourceAndDestinationSame);
+            Assert.Equal(original, File.ReadAllBytes(source));
+
+            // Source replacement after the overwrite decision is pending invalidates the inspected source.
+            await Apply("LocalPdfOutputPath", "ApplyOutputPath", destination);
+            var published = File.ReadAllBytes(destination);
+            Click(action);
+            overwrite = await Dialog(strings.Warning, strings.ConfirmOverwriteFile);
+            File.Copy(noOpenPassword, source, overwrite: true);
+            ClickDialog(overwrite, strings.DialogReplace);
+            await Dismiss(strings.ErrorTitle, strings.UnlockSourceChanged);
+            Assert.Equal(published, File.ReadAllBytes(destination));
+            Assert.Equal(originalOwnerOnly, File.ReadAllBytes(source));
+            Assert.False(recovery.IsEffectivelyVisible);
+            Assert.False(action.IsEffectivelyEnabled);
+
+            await Apply("LocalPdfInputPath", "ApplyInputPath", noOpenPassword);
+            Assert.True(standard.IsChecked);
+            Click(Find<Button>("UseSuggestedOutput"));
+            recovery.IsChecked = true;
+            Assert.Empty(view.UserPassword);
+            Click(action);
+            await Idle();
+            Assert.Equal(strings.StatusCompleted, view.Status);
+            CheckUnlocked(Path.Combine(directory.FullName, "owner-only-unlocked.pdf"), 1);
+            Assert.Equal(originalOwnerOnly, File.ReadAllBytes(noOpenPassword));
+            Assert.Equal(preferences, File.ReadAllBytes(settingsPath));
+            Assert.Equal(0, secret.Writes);
+            Assert.Empty(Directory.GetFiles(directory.FullName, ".pdfpass-*.tmp"));
+            Assert.DoesNotContain(statuses, status => status.Contains(ReaderPassword, StringComparison.Ordinal)
+                || status.Contains(WrongPassword, StringComparison.Ordinal));
+            window.Close();
+            Assert.False(window.IsVisible);
+
+            Task Idle() => HostLifecycleTests.WaitForIdleAsync(view, token);
+            T Find<T>(string id) where T : Control => Assert.Single(window.GetLogicalDescendants().OfType<T>(),
+                element => AutomationProperties.GetAutomationId(element) == id);
+
+            async Task Enter(string value)
+            {
+                password.Text = value;
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                Assert.Equal(value, view.UserPassword);
+            }
+
+            async Task Apply(string field, string button, string path)
+            {
+                Find<TextBox>(field).Text = path;
+                Click(Find<Button>(button));
+                await Idle();
+            }
+
+            async Task<Window> Dialog(string title, string message)
+            {
+                while (view.IsBusy && window.OwnedWindows.Count == 0)
+                    await Task.Delay(10, token);
+                var dialog = Assert.Single(window.OwnedWindows);
+                Assert.Equal(title, dialog.Title);
+                Assert.Contains(dialog.GetLogicalDescendants().OfType<TextBlock>(), block => block.Text == message);
+                return dialog;
+            }
+
+            async Task Dismiss(string title, string message, string? button = null)
+            {
+                ClickDialog(await Dialog(title, message), button ?? strings.DialogOk);
+                await Idle();
             }
         }
         finally

@@ -516,13 +516,16 @@
     <value>Ready · Original file is preserved</value>
   </data>
     <data name="DevelopmentLockDescription" xml:space="preserve">
-    <value>Locking and standard unlocking for development. Recovery, watermarking, running programs, opening or revealing output, and automatic closing are disabled.</value>
+    <value>Locking, standard unlocking, and recovery for development. Watermarking, watermarking, running programs, opening or revealing output, and automatic closing are disabled.</value>
   </data>
     <data name="LockSourceChanged" xml:space="preserve">
     <value>The source PDF changed or is no longer readable. Apply the input path or select the file again before locking.</value>
   </data>
     <data name="UnlockSourceChanged" xml:space="preserve">
     <value>The source PDF changed or is no longer readable. Apply the input path or select the file again before unlocking.</value>
+  </data>
+    <data name="DevelopmentRecoveryHint" xml:space="preserve">
+    <value>Use Recovery only on documents you own or are authorized to recover. The original file is preserved.</value>
   </data>
     <data name="DevelopmentUnlockHint" xml:space="preserve">
     <value>Standard unlocking requires a password that grants full permissions, typically the owner password.</value>

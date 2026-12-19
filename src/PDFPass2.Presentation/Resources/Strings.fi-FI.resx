@@ -516,13 +516,16 @@
     <value>Valmis · Alkuperäinen tiedosto säilytetään</value>
   </data>
     <data name="DevelopmentLockDescription" xml:space="preserve">
-    <value>Lukituksen ja lukituksen avauksen kehitystila. Vain PDF-tiedostojen lukitus ja tavallinen lukituksen avaus ovat käytössä. Palautus, vesileima, ohjelman suoritus, tulostiedoston avaaminen ja näyttäminen kansiossa sekä automaattinen sulkeminen eivät ole käytössä.</value>
+    <value>Lukituksen ja lukituksen avauksen kehitystila. PDF-tiedostojen lukitus, tavallinen lukituksen avaus ja palautus ovat käytössä. Vesileima, ohjelman suoritus, tulostiedoston avaaminen ja näyttäminen kansiossa sekä automaattinen sulkeminen eivät ole käytössä.</value>
   </data>
     <data name="LockSourceChanged" xml:space="preserve">
     <value>Lähde-PDF on muuttunut tai sitä ei voi enää lukea. Vahvista polku tai valitse tiedosto uudelleen ennen lukitusta.</value>
   </data>
     <data name="UnlockSourceChanged" xml:space="preserve">
     <value>Lähde-PDF on muuttunut tai sitä ei voi enää lukea. Vahvista polku tai valitse tiedosto uudelleen ennen lukituksen avausta.</value>
+  </data>
+    <data name="DevelopmentRecoveryHint" xml:space="preserve">
+    <value>Käytä palautusta vain asiakirjoihin, jotka omistat tai joiden palauttamiseen sinulla on lupa. Alkuperäinen tiedosto säilyy muuttumattomana.</value>
   </data>
     <data name="DevelopmentUnlockHint" xml:space="preserve">
     <value>Tavallinen lukituksen avaus edellyttää salasanaa, joka antaa täydet oikeudet, yleensä omistajan salasanaa.</value>

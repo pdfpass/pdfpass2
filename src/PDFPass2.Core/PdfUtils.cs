@@ -141,10 +141,13 @@ public sealed class PdfUtils(IPdfFileSystem fileSystem)
     }
 
     public void WriteRecoveredPdf(string inputFileName, string outputFileName, string openPassword,
-        bool overwrite = true)
+        bool overwrite = true) => WriteRecoveredPdf(inputFileName, outputFileName, openPassword, overwrite, null);
+
+    public void WriteRecoveredPdf(string inputFileName, string outputFileName, string openPassword,
+        bool overwrite, byte[]? expectedFingerprint)
     {
         WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), openPassword, null,
-            null, allowRestrictedAccess: true);
+            null, allowRestrictedAccess: true, expectedFingerprint: expectedFingerprint);
     }
 
     public void WriteWatermarkedPdf(string inputFileName, string outputFileName, string watermarkText,
